@@ -1126,3 +1126,56 @@ input[type="date"]::-webkit-datetime-edit{padding:0}
   #evalView .modeSegmented{padding:2px}
   #evalView .phaseToolbar{padding:6px 10px 6px}
 }
+
+/* Display toggles in the grading header (3.4.13-web.8) */
+.displayToggle{min-height:44px}
+.displayToggle[aria-pressed="true"]{background:#275b7a;border-color:#a1d7f7;color:#fff}
+:root[data-field-display="daylight"] .displayToggle[aria-pressed="true"]{background:#135a85;border-color:#0d4567;color:#fff}
+@media(max-width:559px){#evalHeader .brandRow{gap:6px}#evalHeader .brandRow h1{font-size:1rem}}
+
+/* Glove mode: larger grade controls and wider gaps between them. */
+:root[data-glove-mode="on"] #evalView .choice{min-height:60px;font-size:1rem}
+:root[data-glove-mode="on"] #evalView .choices{gap:14px}
+:root[data-glove-mode="on"] #evalView .item{padding-top:18px;padding-bottom:18px}
+:root[data-glove-mode="on"] #evalView :is(.timerBtn,.modeSegment,.phaseToolbar button,#reviewObservationsBtn,.observationTools button,.activeTimerStop){min-height:56px}
+:root[data-glove-mode="on"] #evalView .timerBtns{gap:10px}
+:root[data-glove-mode="on"] #evalPhaseNav #bottomTabs .tab{min-height:54px;min-width:54px}
+:root[data-glove-mode="on"] #evalPhaseNav #bottomTabs{gap:10px}
+@media(min-width:700px){:root[data-glove-mode="on"] #evalView .item>.choices{grid-template-columns:repeat(3,96px)}}
+
+/* Quick Find */
+.quickFindField{display:block;margin-top:12px;font-size:var(--font-label);color:var(--muted)}
+.quickFindField span{display:block;margin-bottom:5px}
+.quickFindField input{width:100%;min-height:52px;font-size:1.0625rem;background:#121a21;color:var(--text);border:1px solid #3d4d59;border-radius:10px;padding:10px 12px}
+.quickFindTopics{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.quickFindTopics button[aria-pressed="true"]{background:#275b7a;border-color:#a1d7f7;color:#fff}
+.quickFindResults{display:grid;gap:8px;margin-top:8px}
+.quickFindResult{display:grid;gap:3px;text-align:left;width:100%;min-height:52px;padding:10px 12px;border:1px solid #3d4d59;border-radius:10px;background:#121a21;color:var(--text);font-size:var(--font-body);line-height:1.4;cursor:pointer}
+.quickFindResult .qfMeta{font-size:var(--font-caption);color:var(--muted);letter-spacing:.02em}
+#evalView .item.findFlash{animation:findFlash 1.8s ease-out}
+@keyframes findFlash{0%,35%{background:rgba(239,169,55,.28);box-shadow:inset 4px 0 0 var(--amber)}100%{background:transparent}}
+@media(prefers-reduced-motion:reduce){#evalView .item.findFlash{animation:none;box-shadow:inset 4px 0 0 var(--amber)}}
+:root[data-field-display="daylight"] :is(.quickFindField input,.quickFindResult){background:#fff;color:#0a1721;border-color:#526f83}
+:root[data-field-display="daylight"] .quickFindResult .qfMeta{color:#344e60}
+:root[data-field-display="daylight"] .quickFindTopics button[aria-pressed="true"]{background:#135a85;color:#fff}
+
+/* Wide screens (1100px+: iPad landscape, laptops): timers and running timers
+   stay in a left column while the checklist scrolls on the right. */
+.laneSide{display:contents}
+@media(min-width:1100px){
+  #evalView .evalMain{max-width:1320px;display:grid;grid-template-columns:minmax(300px,360px) minmax(0,1fr);column-gap:16px;align-items:start}
+  #evalView .evalMain>*{grid-column:2}
+  #evalView .evalMain>.laneSide{display:block;grid-column:1;grid-row:1/span 12;position:sticky;top:calc(var(--eval-header-height,195px) + 12px);
+    max-height:calc(100dvh - var(--eval-header-height,195px) - var(--eval-nav-height,72px) - 24px);overflow:auto;overscroll-behavior:contain}
+  #evalView .laneSide .laneTimers{flex-direction:column}
+  #evalView .laneSide .laneTimers>.card{flex:none}
+  #evalView .laneSide #activeTimersCard:not(.hidden){position:static;max-height:none;box-shadow:none}
+  #evalView .evalPhaseNav{width:min(100%,1320px)}
+}
+@media(max-width:559px){
+  #evalHeader .brandRow{flex-wrap:nowrap}
+  #evalHeader .evalIdentity{min-width:0}
+  #evalHeader .brandRow h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #evalHeader .brandRow :is(.daylightModeBtn,.displayToggle){flex:none;padding-left:10px;padding-right:10px}
+}
+@media(min-width:1100px){#evalView.reviewMode .laneSide .timerBtns{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -2195,7 +2195,7 @@ function renderSection(){
   const remaining=reviewRemainingItems(sec.items);
   if(remaining[0]&&isObserveMode(st))document.querySelector(`#items [data-article="${CSS.escape(remaining[0].id)}"]`)?.classList.add('currentFocus');
   if($('observeFocus')){const focus=remaining[0];$('observeFocus').innerHTML=focus?`<span>Current focus</span><b>${esc(sec.code)} · ${esc(focus.id)}${focus.critical?' · CRITICAL':''}</b><em>${esc(focus.text)}</em>`:`<span>Current phase</span><b>${esc(sec.code)} · COMPLETE</b><em>No unresolved criteria remain in this phase.</em>`;}
-  $('blockCloseoutHint').textContent=remaining.length?`${remaining.length} unresolved criterion${remaining.length===1?'':'a'} remain in this phase. Use Next Unresolved to continue forward without scrolling back through the checklist.`:(isObserveMode(st)?'All required criteria in this phase are resolved. Switch to REVIEW when the lane is complete to document, review, and finalize.':'All required criteria in this phase are resolved.');
+  $('blockCloseoutHint').textContent=remaining.length?`${remaining.length} unresolved ${remaining.length===1?'criterion remains':'criteria remain'} in this phase. Use Next Unresolved to continue forward without scrolling back through the checklist.`:(isObserveMode(st)?'All required criteria in this phase are resolved. Switch to REVIEW when the lane is complete to document, review, and finalize.':'All required criteria in this phase are resolved.');
   if(finalizationReviewActive()){
     const issues=evaluationCompletionIssues(),phaseIssues=issues.filter(issue=>issue.section===sec.code);
     $('blockCloseoutHint').textContent=phaseIssues.length?`Resolve the ${phaseIssues.length} highlighted location${phaseIssues.length===1?'':'s'} in this phase before finalization. Use Next Unresolved to open a required criterion or timer.`:issues.length?'This phase is resolved. Use Next Unresolved to find the remaining criteria or timers, including overall timing.':'All finalization requirements are resolved. Use Review / Finalize to continue.';
@@ -2393,6 +2393,53 @@ function reviewRemainingItems(items){
 function unresolvedItem(i,st){
   return !st.ratings[i.id]||(i.critical&&st.ratings[i.id]==='nt')||(!isObserveMode(st)&&criticalFailureCauseMissing(i,st))||(st.timerForced[i.id]&&st.ratings[i.id]!=='fail');
 }
+// Quick Find: jump to any criterion in the current tier by keyword or ID.
+const QUICK_FIND_TOPICS=[
+  ['Tourniquet',/tourniquet|\bTQs?\b|windlass/i],['Bleeding',/bleed|hemorrha|hemostatic|wound pack|pressure (?:dressing|bandage)|junctional/i],
+  ['Airway',/airway|\bNPA\b|cric|recovery position|suction/i],['Breathing',/chest|breath|respirat|needle|decompress|vented|pneumothorax|seal/i],
+  ['Circulation',/pulse|\bIV\b|\bIO\b|fluid|blood|\bTXA\b|shock|pelvic/i],['Hypothermia',/hypotherm|warm|blanket/i],['Head injury',/head|\bTBI\b|neuro|spinal|cervical/i],
+  ['Pain',/pain|analges|ketamine|fentanyl|meloxicam|acetaminophen/i],['Antibiotics',/antibiot|moxifloxacin|ertapenem|cefazolin/i],
+  ['Burns',/burn/i],['Fractures',/splint|fractur/i],['Eyes',/\beye|ocular|shield/i],['CPR',/\bCPR\b|cardiopulmonary|compress/i],
+  ['Triage',/triage/i],['Movement',/drag|carry|litter|move(?:ment)?\b|extract/i],['TCCC card',/1380|TCCC card|document/i],
+  ['Evacuation',/evac|9-line|\bMIST\b|handoff|hand-off/i],['Communication',/communic|report|radio/i]
+];
+function quickFindMatches(t,query,topic=''){
+  const words=String(query||'').toLowerCase().split(/\s+/).filter(Boolean),pattern=QUICK_FIND_TOPICS.find(x=>x[0]===topic)?.[1];
+  return t.sections.flatMap(sec=>sec.items.map(i=>({item:i,sec,hay:`${i.id} ${i.text} ${sec.code} ${sec.title}`.toLowerCase()})))
+    .filter(x=>(!pattern||pattern.test(x.item.text))&&words.every(w=>x.hay.includes(w)));
+}
+function quickFindTopics(t){return QUICK_FIND_TOPICS.filter(([,re])=>allItems(t).some(i=>re.test(i.text))).map(([name])=>name);}
+function jumpToCriterion(itemId){
+  const st=evalState(),i=itemById(itemId);if(!st||!i)return;
+  deferredModalFocus=null; // land on the criterion, not back on the Find button
+  st.section=i.section;if(st.ratings[itemId]==='nt'&&!i.critical)st.showNt=true;
+  if(canEditCurrentEvaluation())saveDb();renderEval();
+  requestAnimationFrame(()=>{
+    const el=document.querySelector(`#items [data-article="${CSS.escape(itemId)}"]`);if(!el||!evalVisible())return;
+    updateEvalHeaderCollapse();const sticky=evaluationStickyMetrics();
+    window.scrollTo({top:Math.max(0,window.scrollY+el.getBoundingClientRect().top-Math.max(sticky.height,sticky.unobstructedTop)-12),behavior:'instant'});
+    el.classList.add('findFlash');setTimeout(()=>el.classList.remove('findFlash'),1800);
+    el.querySelector('.choice:not(:disabled)')?.focus({preventScroll:true});updateEvalHeaderCollapse();
+  });
+}
+function openQuickFind(){
+  const t=tier(),st=evalState();if(!t||!st||!evalVisible())return;
+  let topic='';
+  $('formModalTitle').textContent='Find a criterion';
+  $('formModalBody').innerHTML=`<label class="quickFindField"><span>Keyword or ID</span><input id="quickFindInput" type="search" autocomplete="off" enterkeyhint="go" placeholder="e.g., tourniquet, airway, CMC-012"></label>
+    <div class="quickFindTopics" role="group" aria-label="Topics">${quickFindTopics(t).map(name=>`<button type="button" class="ghost small" data-find-topic="${esc(name)}" aria-pressed="false">${esc(name)}</button>`).join('')}</div>
+    <p id="quickFindCount" class="helper noPad" role="status" aria-live="polite"></p><div id="quickFindResults" class="quickFindResults"></div>`;
+  const draw=()=>{
+    const q=$('quickFindInput').value.trim(),results=q||topic?quickFindMatches(t,q,topic):[];
+    $('quickFindCount').textContent=q||topic?`${results.length} match${results.length===1?'':'es'}`:'Type a keyword or tap a topic.';
+    $('quickFindResults').innerHTML=results.slice(0,40).map(({item,sec})=>{const r=st.ratings[item.id];return `<button type="button" class="quickFindResult" data-find-item="${esc(item.id)}"><span class="qfMeta"><b>${esc(item.id)}</b> · ${esc(sec.code)}${item.critical?' · CRITICAL':''}${r?` · ${esc(r.toUpperCase())}`:''}</span><span>${esc(item.text)}</span></button>`;}).join('');
+    $('quickFindResults').querySelectorAll('[data-find-item]').forEach(b=>b.onclick=()=>{closeModal('formModal');jumpToCriterion(b.dataset.findItem);});
+  };
+  $('quickFindInput').oninput=draw;
+  $('quickFindInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('quickFindResults').querySelector('[data-find-item]')?.click();}};
+  $('formModalBody').querySelectorAll('[data-find-topic]').forEach(b=>b.onclick=()=>{topic=topic===b.dataset.findTopic?'':b.dataset.findTopic;$('formModalBody').querySelectorAll('[data-find-topic]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.findTopic===topic)));draw();});
+  draw();openModal('formModal');setTimeout(()=>$('quickFindInput')?.focus(),50);
+}
 function nextUnresolved(){
   if(finalizationReviewActive()){
     const issue=evaluationCompletionIssues()[0];
@@ -2577,10 +2624,18 @@ function renderAssessmentStatus(){
   if(btn&&!btn.dataset.bound){
     let daylight=false;try{daylight=localStorage.getItem('TCCC_FIELD_DAYLIGHT')==='1';}catch{}
     const apply=enabled=>{
-      document.documentElement.dataset.fieldDisplay=enabled?'daylight':'dark';btn.setAttribute('aria-pressed',String(enabled));btn.textContent=enabled?'Dark display':'Daylight display';
+      document.documentElement.dataset.fieldDisplay=enabled?'daylight':'dark';btn.setAttribute('aria-pressed',String(enabled));btn.innerHTML=enabled?'Dark<span class="wideOnly"> display</span>':'Daylight<span class="wideOnly"> display</span>';btn.setAttribute('aria-label',enabled?'Dark display':'Daylight display');
     };
     apply(daylight);btn.dataset.bound='true';
     btn.onclick=()=>{const enabled=btn.getAttribute('aria-pressed')!=='true';apply(enabled);try{localStorage.setItem('TCCC_FIELD_DAYLIGHT',enabled?'1':'0');}catch{}};
+  }
+  // Glove mode: larger grade controls with wider gaps, remembered on this device.
+  const glove=$('gloveModeBtn');
+  if(glove&&!glove.dataset.bound){
+    let on=false;try{on=localStorage.getItem('RAPS_GLOVE_MODE')==='1';}catch{}
+    const apply=enabled=>{document.documentElement.dataset.gloveMode=enabled?'on':'off';glove.setAttribute('aria-pressed',String(enabled));};
+    apply(on);glove.dataset.bound='true';
+    glove.onclick=()=>{const enabled=glove.getAttribute('aria-pressed')!=='true';apply(enabled);try{localStorage.setItem('RAPS_GLOVE_MODE',enabled?'1':'0');}catch{}updateEvalHeaderCollapse();};
   }
 }
 
@@ -3196,6 +3251,9 @@ $('newClassBtn').onclick=()=>newClassForm();$('importBackupBtn').onclick=()=>$('
 $('backHome').onclick=()=>{releaseEvalWakeLock();showHome();};$('editClassBtn').onclick=()=>newClassForm(cls());if($('resolveClassConflictBtn'))$('resolveClassConflictBtn').onclick=resolveClassMetadataConflict;$('addStudentBtn').onclick=addStudentForm;$('importRosterBtn').onclick=()=>$('rosterFile').click();if($('assignStudentsBtn'))$('assignStudentsBtn').onclick=assignStudentsForm;$('rosterFile').onchange=e=>e.target.files[0]&&importRoster(e.target.files[0]);$('scenarioBtn').onclick=scenarioForm;
 if($('rosterSearch'))$('rosterSearch').oninput=e=>{rosterSearchTerm=e.target.value;renderClass();};document.querySelectorAll('[data-roster-filter]').forEach(b=>b.onclick=()=>{rosterFilter=b.dataset.rosterFilter;renderClass();});
 $('backRoster').onclick=()=>navigateBackSafely();$('nextUnresolvedBottomBtn').onclick=nextUnresolved;$('nextUnresolvedBtn').onclick=nextUnresolved;if($('observeModeBtn'))$('observeModeBtn').onclick=()=>{const st=evalState();st.observeMode=true;st.fieldMode=true;if(canEditCurrentEvaluation())saveDb();renderEval();};if($('reviewModeBtn'))$('reviewModeBtn').onclick=()=>{const st=evalState();st.observeMode=false;st.fieldMode=false;if(canEditCurrentEvaluation())saveDb();renderEval();};$('showNtToggle').onchange=e=>{const st=evalState();st.showNt=e.target.checked;if(canEditCurrentEvaluation())saveDb();renderSection();bindEvalDynamic();setReadOnly(!canEditCurrentEvaluation());};
+if($('quickFindBtn'))$('quickFindBtn').onclick=openQuickFind;
+// Press / to find a criterion (keyboards on laptops and tablets).
+document.addEventListener('keydown',e=>{if(e.key!=='/'||e.metaKey||e.ctrlKey||e.altKey||activeModal||!evalVisible())return;if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;e.preventDefault();openQuickFind();});
 $('prevPhaseBtn').onclick=()=>{const t=tier(),st=evalState(),i=t.sections.findIndex(s=>s.code===st.section);if(i>0){st.section=t.sections[i-1].code;if(canEditCurrentEvaluation())saveDb();renderEval();}};$('nextPhaseBtn').onclick=()=>{const t=tier(),st=evalState(),i=t.sections.findIndex(s=>s.code===st.section);if(i<t.sections.length-1){st.section=t.sections[i+1].code;if(canEditCurrentEvaluation())saveDb();renderEval();}};
 $('trainerSign').oninput=guardEvaluationEdit(e=>{evalState().trainerSign=e.target.value;saveDb();});$('attemptEvaluatorId').oninput=guardEvaluationEdit(e=>{evalState().evaluatorId=e.target.value;saveDb();});$('studentSign').oninput=guardEvaluationEdit(e=>{evalState().studentSign=e.target.value;saveDb();});$('overallNotes').oninput=guardEvaluationEdit(e=>{evalState().overallNotes=e.target.value;saveDb();});
 $('finalizeBtn').onclick=guardEvaluationEdit(reviewFinalize);$('voidAttemptBtn').onclick=guardEvaluationEdit(voidCurrentAttempt,'auto');$('confirmFinalizeBtn').onclick=guardEvaluationEdit(finalizeEvaluation,'auto');$('copyAar').onclick=guardClassExport(async()=>{await navigator.clipboard.writeText($('aarText').textContent);alert('Review copied.');});$('individualPdfBtn').onclick=guardClassExport(exportIndividualPdf);$('individualCsvBtn').onclick=guardClassExport(exportIndividualCsv);$('attemptBackupBtn').onclick=guardClassExport(backupAttempt);
@@ -3408,7 +3466,7 @@ renderHome();
 
 // Web/PWA bootstrap only. Evaluator/data logic above is shared with APK v3.0.0.
 (function initRapsPwaUpdateManager(){
-  const UPDATE_BUILD = '3.4.13-web.7';
+  const UPDATE_BUILD = '3.4.13-web.8';
   const MIN_CHECK_INTERVAL_MS = 60 * 1000;
   const PERIODIC_CHECK_MS = 15 * 60 * 1000;
 
