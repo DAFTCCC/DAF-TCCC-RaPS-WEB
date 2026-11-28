@@ -2133,6 +2133,7 @@ function renderEval(){
   if(tq){$('quickCufTimerCard').classList.remove('hidden');$('quickCufTimerStandard').textContent=tq.standard;$('quickCufTimer').innerHTML=timerMarkup(tq);}else $('quickCufTimerCard').classList.add('hidden');
   const gd=(t.timers||[]).find(d=>d.section==='GLOBAL');
   if(gd){$('globalTimerCard').classList.remove('hidden');$('globalTimerStandard').textContent=gd.standard;$('globalTimer').innerHTML=timerMarkup(gd);}else $('globalTimerCard').classList.add('hidden');
+  $('laneTimers')?.classList.toggle('hidden',!tq&&!gd);
   renderTabs(); renderSection(); renderTimeline(); renderKpis(); renderActiveTimers(); bindEvalDynamic(); renderObservationFeedback(); setReadOnly(!canEditCurrentEvaluation()); renderFinalizationHighlights();
   if(focused&&!focused.element.isConnected)restoreFocusTarget(focused,false);
 }
@@ -2185,13 +2186,14 @@ function renderSection(){
   const t=tier(),st=evalState(),sec=t.sections.find(s=>s.code===st.section)||t.sections[0]; st.section=sec.code;
   const applicable=sec.items.filter(i=>st.ratings[i.id]!=='nt').length;
   const resolved=sec.items.filter(i=>['pass','fail','nt'].includes(st.ratings[i.id]) && !(i.critical&&st.ratings[i.id]==='nt') && !(i.critical&&st.ratings[i.id]==='fail'&&criticalFailureCauseMissing(i,st))).length;
-  $('sectionTitle').textContent=`${sec.code} — ${sec.title}`; $('sectionProgress').textContent=`${resolved}/${sec.items.length} resolved · ${applicable} active`;
+  $('sectionTitle').textContent=`${sec.code} — ${sec.title}`;$('sectionTitle').title=`${sec.code} — ${sec.title}`; $('sectionProgress').textContent=`${resolved}/${sec.items.length} resolved · ${applicable} active`;
   const tools=(t.timers||[]).filter(d=>d.section===sec.code&&!d.linkedItemId).map(timerMarkup).join('');
   const inst=(t.instantEvents||[]).filter(i=>i.section===sec.code);
   $('sectionTools').innerHTML=tools+(inst.length?`<div class="instantGrid">${inst.map(i=>`<button class="instantBtn" data-instant="${i.id}">${esc(i.label)}${st.instants[i.id]?`<br><small>${wall(st.instants[i.id])}</small>`:''}</button>`).join('')}</div>`:'');
   $('items').innerHTML=sec.items.length?sec.items.map(item=>itemMarkup(item)).join(''):'<div class="emptySection">No grading criteria in this section.</div>';
   const idx=t.sections.findIndex(s=>s.code===sec.code); $('prevPhaseBtn').disabled=idx===0; $('nextPhaseBtn').disabled=idx===t.sections.length-1;
   const remaining=reviewRemainingItems(sec.items);
+  if(remaining[0]&&isObserveMode(st))document.querySelector(`#items [data-article="${CSS.escape(remaining[0].id)}"]`)?.classList.add('currentFocus');
   if($('observeFocus')){const focus=remaining[0];$('observeFocus').innerHTML=focus?`<span>Current focus</span><b>${esc(sec.code)} · ${esc(focus.id)}${focus.critical?' · CRITICAL':''}</b><em>${esc(focus.text)}</em>`:`<span>Current phase</span><b>${esc(sec.code)} · COMPLETE</b><em>No unresolved criteria remain in this phase.</em>`;}
   $('blockCloseoutHint').textContent=remaining.length?`${remaining.length} unresolved criterion${remaining.length===1?'':'a'} remain in this phase. Use Next Unresolved to continue forward without scrolling back through the checklist.`:(isObserveMode(st)?'All required criteria in this phase are resolved. Switch to REVIEW when the lane is complete to document, review, and finalize.':'All required criteria in this phase are resolved.');
   if(finalizationReviewActive()){
@@ -2250,9 +2252,11 @@ function reviewObservationQueue(){
 }
 function renderObservationFeedback(){
   const st=evalState();if(!st)return;const pending=pendingDiagnosticItems(),locked=!canEditCurrentEvaluation();
-  if($('observationFeedbackText'))$('observationFeedbackText').textContent=observationMessage?.attemptId===st.id?observationMessage.text:'Marks save on this device. Review explanations after the lane.';
+  const hasMessage=observationMessage?.attemptId===st.id;
+  if($('observationFeedbackText'))$('observationFeedbackText').textContent=hasMessage?observationMessage.text:'Marks save on this device. Review explanations after the lane.';
+  if($('observationFeedback'))$('observationFeedback').dataset.message=hasMessage?'yes':'no';
   if($('undoObservationBtn')){$('undoObservationBtn').hidden=locked||observationUndo?.attemptId!==st.id;$('undoObservationBtn').onclick=undoLastObservation;}
-  if($('reviewObservationsBtn')){$('reviewObservationsBtn').textContent=`Review observations (${pending.length})`;$('reviewObservationsBtn').disabled=locked||pending.length===0;$('reviewObservationsBtn').onclick=reviewObservationQueue;}
+  if($('reviewObservationsBtn')){$('reviewObservationsBtn').innerHTML=`Review<span class="wideOnly"> observations</span> (${pending.length})`;$('reviewObservationsBtn').setAttribute('aria-label',`Review observations (${pending.length})`);$('reviewObservationsBtn').disabled=locked||pending.length===0;$('reviewObservationsBtn').onclick=reviewObservationQueue;}
   if($('diagnosticReviewQueue')){
     $('diagnosticReviewQueue').innerHTML=`<div class="cardHead"><span>Observation review</span><span>${pending.length} pending</span></div><p class="helper">Diagnostic notes support coaching. Official criterion decisions and finalization rules remain unchanged.</p>${pending.map(i=>`<button type="button" class="ghost reviewFlag" data-review-observation="${esc(i.id)}">${esc(i.id)} · ${esc(i.text)}${criticalFailureCauseMissing(i,st)?' · Critical failure details required':''}</button>`).join('')||'<p class="helper">No marked observations waiting for review.</p>'}`;
     $('diagnosticReviewQueue').querySelectorAll('[data-review-observation]').forEach(button=>{button.disabled=locked;button.onclick=()=>requestFailureClassification(button.dataset.reviewObservation,!!itemById(button.dataset.reviewObservation)?.critical&&st.ratings[button.dataset.reviewObservation]==='fail');});
@@ -2564,7 +2568,9 @@ function renderAssessmentStatus(){
   const cloudLabel=state==='synced'?'Cloud synced':state==='syncing'?'Cloud syncing':state==='conflict'?'Cloud conflict':state==='error'?'Cloud sync error':!navigator.onLine?'Cloud offline':state==='pending'?'Cloud sync pending':'Cloud not verified';
   setFieldText($('cloudGradeStatus'),cloudLabel);
   if($('cloudGradeStatus')){$('cloudGradeStatus').dataset.state=state;$('cloudGradeStatus').title=String(grading.error||(grading.lastSyncedAt?`Last cloud sync ${wall(grading.lastSyncedAt)}`:'A local save does not confirm a cloud save.'));}
-  const availability=navigator.onLine?'Network available · server verification required to finalize / void':'Offline · record locally; reconnect to finalize / void';
+  // Offline grading and finalization are supported (3.4.13); only voiding a
+  // synced attempt needs the server, and that action says so when used.
+  const availability=navigator.onLine?'Online · finalized records sync to the server':'Offline · grades and finalization save on this device until sync';
   setFieldText($('assessmentConnectivity'),availability);
   if($('assessmentConnectivity'))$('assessmentConnectivity').dataset.state=navigator.onLine?'online':'offline';
   const btn=$('daylightModeBtn');
@@ -3402,7 +3408,7 @@ renderHome();
 
 // Web/PWA bootstrap only. Evaluator/data logic above is shared with APK v3.0.0.
 (function initRapsPwaUpdateManager(){
-  const UPDATE_BUILD = '3.4.13-web.6';
+  const UPDATE_BUILD = '3.4.13-web.7';
   const MIN_CHECK_INTERVAL_MS = 60 * 1000;
   const PERIODIC_CHECK_MS = 15 * 60 * 1000;
 
