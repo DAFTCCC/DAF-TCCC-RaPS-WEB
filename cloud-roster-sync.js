@@ -286,7 +286,7 @@ async function ensureEvent(c, refs, client, userId) {
     class_id: c.id,
     base_id: refs.base.id,
     name: c.scenario ? `${c.name} · ${c.scenario}` : c.name,
-    event_date: c.date || new Date().toISOString().slice(0,10),
+    event_date: c.date || (d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date()),
     curriculum_version_id: refs.curriculum.id,
     scenario_id: null,
     status: eventStatus(c),

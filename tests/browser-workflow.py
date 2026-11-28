@@ -57,6 +57,8 @@ window.__rapsTest = {
     currentClassId='test-class';currentStudentId='test-student';currentAttemptNo=1;
     showView('evalView');renderEval();
   },
+  forceTimerFail(id){const st=evalState();st.ratings[id]='fail';st.methods[id]='timer';st.stamps[id]=now();st.timerForced[id]=true;saveDb();renderEval();},
+  unforceTimerFail(id){const st=evalState();for(const k of ['ratings','methods','stamps','timerForced','failureDetails'])delete st[k][id];saveDb();renderEval();},
   state:()=>deep(evalState()),
   stored:()=>JSON.parse(localStorage.getItem(DB_KEY)),
   score:()=>deep(proficiency()),
@@ -348,6 +350,39 @@ def main():
         assert any('undo' in (event['label'] + ' ' + event.get('detail', '')).lower()
                    for event in state['events'])
         checks.append('undo restores prior grade and retains an audit event')
+
+        # Tapping the selected grade again clears it; Undo brings it back.
+        pass_002 = page.locator('[data-item="ASM-002"][data-rating="pass"]')
+        pass_002.click()
+        assert page.evaluate('window.__rapsTest.state().ratings["ASM-002"]') == 'pass'
+        expect(pass_002).to_have_attribute('aria-pressed', 'true')
+        pass_002.click()
+        state = page.evaluate('window.__rapsTest.state()')
+        assert 'ASM-002' not in state['ratings'] and 'ASM-002' not in state['stamps']
+        assert any(event['label'] == 'ASM-002 → CLEARED' for event in state['events'])
+        expect(page.locator('[data-item="ASM-002"][data-rating="pass"]')).to_have_attribute('aria-pressed', 'false')
+        stored = page.evaluate('window.__rapsTest.stored()')
+        assert 'ASM-002' not in stored['classes'][0]['students'][0]['attempts']['1']['ratings']
+        page.locator('#undoObservationBtn').click()
+        assert page.evaluate('window.__rapsTest.state().ratings["ASM-002"]') == 'pass'
+        page.locator('[data-item="ASM-002"][data-rating="fail"]').click()
+        state = page.evaluate('window.__rapsTest.state()')
+        assert state['ratings']['ASM-002'] == 'fail', 'Tapping a different grade still switches'
+        page.locator('[data-item="ASM-002"][data-rating="fail"]').click()
+        state = page.evaluate('window.__rapsTest.state()')
+        assert 'ASM-002' not in state['ratings'] and 'ASM-002' not in state.get('failureDetails', {})
+        assert 'ASM-002' not in state.get('observations', {}), 'A cleared FAIL no longer waits for diagnostic review'
+        checks.append('tapping the selected grade again clears it, saves, logs the clear, and Undo restores it')
+
+        # A FAIL forced by a missed timing standard cannot be cleared by a tap.
+        page.evaluate("window.__rapsTest.forceTimerFail('ASM-003')")
+        page.locator('[data-item="ASM-003"][data-rating="fail"]').click()
+        assert page.evaluate('window.__rapsTest.state().ratings["ASM-003"]') == 'fail'
+        assert dialogs and 'timing standard' in dialogs[-1], dialogs
+        dialogs.pop()
+        page.evaluate("window.__rapsTest.unforceTimerFail('ASM-003')")
+        assert 'ASM-003' not in page.evaluate('window.__rapsTest.state().ratings')
+        checks.append('a timer-forced FAIL cannot be cleared by tapping it')
 
         page.locator('[data-mark-observation="ASM-001"]').click()
         page.locator('#reviewModeBtn').click()
