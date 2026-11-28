@@ -93,7 +93,19 @@ def main():
                 timers = [t for t in g['timers'] if t]
                 if len(timers) == 2:
                     side_by_side = abs(timers[0]['top'] - timers[1]['top']) <= 1
-                    assert side_by_side == (width >= 560), (where, 'timers side by side from 560px, stacked below', g)
+                    assert side_by_side == (560 <= width < 1100), (where, 'timers side by side from 560px; stacked on phones and in the wide left column', g)
+                if width >= 1100:
+                    # Two columns: timers on the left, checklist on the right, timers stay put while scrolling.
+                    assert all(t['right'] <= g['text']['left'] for t in timers), (where, 'timers left of the checklist', g)
+                    before = page.locator('#laneSide').bounding_box()['y']
+                    page.evaluate('window.scrollBy(0, 900)')
+                    page.wait_for_timeout(100)
+                    after = page.locator('#laneSide').bounding_box()['y']
+                    header_bottom = page.locator('#evalHeader').bounding_box()
+                    assert after >= header_bottom['y'] + header_bottom['height'] - 1 and after <= before, (where, before, after)
+                    assert page.locator('#globalTimer [data-act="start"]').bounding_box()['y'] < height, (where, 'overall clock stays on screen')
+                    page.evaluate('window.scrollTo(0, 0)')
+                    page.wait_for_timeout(100)
 
                 # The next criterion is highlighted in place and moves as grading continues.
                 items = page.locator('#items .item:not(.hiddenNt)')
@@ -106,11 +118,40 @@ def main():
                 assert page.locator('#items .item.currentFocus').count() == 1
                 expect(page.locator('#observationFeedbackText')).to_contain_text('saved on device')
                 assert feedback.bounding_box()['height'] > 20, (where, 'save message is visible after a change')
+
+                # Glove mode: larger grade controls and wider gaps; remembered after reload.
+                glove = page.locator('#gloveModeBtn')
+                normal_height = items.nth(2).locator('[data-rating="pass"]').bounding_box()['height']
+                page.evaluate('window.scrollTo(0, 0)')  # the header's top row (with the toggles) collapses on scroll
+                expect(glove).to_be_visible()
+                glove.click()
+                expect(glove).to_have_attribute('aria-pressed', 'true')
+                row = items.nth(2).locator('.choice')
+                boxes = [row.nth(k).bounding_box() for k in range(3)]
+                assert all(b['height'] >= 60 for b in boxes) and normal_height < 60, (where, normal_height, boxes)
+                gap = min(boxes[k + 1]['x'] - (boxes[k]['x'] + boxes[k]['width']) for k in range(2))
+                assert gap >= 14, (where, 'glove gap', gap)
+                assert all(page.locator(sel).bounding_box()['height'] >= 56 for sel in
+                           ['#globalTimer [data-act="start"]', '#nextUnresolvedBtn', '#observeModeBtn']), where
+                assert page.evaluate('document.documentElement.scrollWidth') <= width, (where, 'glove mode horizontal scroll')
+                page.screenshot(path=str(ARTIFACTS / f'tier{tier}-{width}x{height}-glove.png'))
+                page.reload(wait_until='networkidle')
+                if page.locator('#safetyAck').is_visible():  # acknowledgment lasts for the session
+                    page.locator('#safetyAck').check()
+                    page.locator('#safetyEnterBtn').click()
+                page.evaluate("window.__rapsTest.resume()")
+                expect(page.locator('#gloveModeBtn')).to_have_attribute('aria-pressed', 'true')
+                assert page.locator('#items .item:not(.hiddenNt) [data-rating="pass"]').first.bounding_box()['height'] >= 60
+                page.locator('#gloveModeBtn').click()
+                expect(page.locator('#gloveModeBtn')).to_have_attribute('aria-pressed', 'false')
+                assert page.locator('#items .item:not(.hiddenNt) [data-rating="pass"]').first.bounding_box()['height'] < 60
                 context.close()
             checks.append(f'tier {tier}: first criterion and its grade buttons are on screen when the lane opens at '
                           + ', '.join(f'{w}x{h}' for w, h in VIEWPORTS if h >= 700)
                           + '; on 375x667 the first criterion starts on screen')
         checks.append('timers sit side by side from 560px wide and stack on phones; no horizontal scroll')
+        checks.append('1100px and wider: timers in a left column that stays on screen while the checklist scrolls')
+        checks.append('glove mode: grade buttons 60px+ with 14px+ gaps, other lane controls 56px+, no horizontal scroll, remembered after reload, and turns off cleanly')
         checks.append('the next criterion is highlighted and the highlight follows grading; the save message appears after a change')
         browser.close()
 
