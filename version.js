@@ -1,5 +1,5 @@
 window.TCCC_BUILD = Object.freeze({
-  versionName: '3.4.13-web.6',
+  versionName: '3.4.13-web.7',
   versionCode: 30413,
   target: 'web-pwa'
 });

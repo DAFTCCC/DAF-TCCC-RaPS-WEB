@@ -54,7 +54,7 @@ jobs:
                        browser-auth-layout browser-auth-flows browser-admin-accounts \
                        browser-test-majcom browser-remove-student browser-offline-startup \
                        browser-offline-evaluation browser-device-storage \
-                       browser-student-assignment browser-scenario-profiles; do
+                       browser-student-assignment browser-scenario-profiles browser-lane-layout; do
             echo "::group::$suite"
             python "tests/$suite.py"
             echo "::endgroup::"

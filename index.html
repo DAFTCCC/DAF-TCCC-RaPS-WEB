@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://raps-supabase.asuscomm.com wss://raps-supabase.asuscomm.com;">
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=3.4.13-web.6">
+<link rel="stylesheet" href="styles.css?v=3.4.13-web.7">
 <title>TCCC Evaluation Suite</title>
 </head>
 <body>
@@ -241,29 +241,33 @@
 </header>
 
 <main class="evalMain">
-  <section id="globalTimerCard" class="card hidden"><div class="cardHead"><span>Overall TTA Clock</span><span id="globalTimerStandard"></span></div><div id="globalTimer"></div></section>
   <section id="instructionsCard" class="card"><div class="cardHead"><span>Evaluation Standard</span><span id="attemptLabel"></span></div><p id="instructions"></p><div class="gradeLegend"><b>PASS</b> observed and standard met · <b>FAIL</b> observed and standard not met · <b>NT</b> intentionally not tested · <b>Blank</b> unresolved. NT is excluded from the performance score.</div></section>
-  <section id="quickCufTimerCard" class="card hidden"><div class="cardHead"><span>Quick Timer — CUF Tourniquet</span><span id="quickCufTimerStandard"></span></div><div id="quickCufTimer"></div></section>
+  <div id="laneTimers" class="laneTimers">
+    <section id="globalTimerCard" class="card hidden"><div class="cardHead"><span>Overall TTA Clock</span><span id="globalTimerStandard"></span></div><div id="globalTimer"></div></section>
+    <section id="quickCufTimerCard" class="card hidden"><div class="cardHead"><span>Quick Timer — CUF Tourniquet</span><span id="quickCufTimerStandard"></span></div><div id="quickCufTimer"></div></section>
+  </div>
   <section id="activeTimersCard" class="card hidden"><div class="cardHead"><span>Active Timers</span><span id="activeTimerCount"></span></div><div id="activeTimers" class="activeTimers"></div></section>
   <section class="card">
-    <div class="cardHead"><span id="sectionTitle">Skills Checklist</span><span id="sectionProgress"></span></div>
+    <div class="cardHead sectionHead"><span id="sectionTitle">Skills Checklist</span><span id="sectionProgress"></span></div>
     <div id="tabs" class="tabs"></div>
-    <div class="modeSegmented" role="group" aria-label="Evaluator mode">
-      <button id="observeModeBtn" class="modeSegment active" type="button" aria-pressed="true">OBSERVE</button>
-      <button id="reviewModeBtn" class="modeSegment" type="button" aria-pressed="false">REVIEW</button>
-    </div>
-    <div id="observationFeedback" class="observationFeedback" role="status" aria-live="polite" aria-atomic="false">
-      <span id="observationFeedbackText"></span>
-      <button id="undoObservationBtn" class="ghost small" type="button" hidden>Undo</button>
+    <div class="laneControls">
+      <div class="modeSegmented" role="group" aria-label="Evaluator mode">
+        <button id="observeModeBtn" class="modeSegment active" type="button" aria-pressed="true">OBSERVE</button>
+        <button id="reviewModeBtn" class="modeSegment" type="button" aria-pressed="false">REVIEW</button>
+      </div>
+      <div id="observationFeedback" class="observationFeedback" role="status" aria-live="polite" aria-atomic="false">
+        <span id="observationFeedbackText"></span>
+        <button id="undoObservationBtn" class="ghost small" type="button" hidden>Undo</button>
+      </div>
       <button id="reviewObservationsBtn" class="ghost small" type="button">Review observations (0)</button>
     </div>
     <div id="diagnosticReviewQueue" class="diagnosticReviewQueue"></div>
     <div id="observeFocus" class="observeFocus" aria-live="polite"></div>
     <div class="phaseToolbar">
-      <button id="prevPhaseBtn" class="ghost small">← Previous</button>
+      <button id="prevPhaseBtn" class="ghost small" aria-label="Previous phase">← <span class="wideOnly">Previous</span></button>
       <button id="nextUnresolvedBtn" class="action compact">Next Unresolved</button>
       <label class="toggleLabel"><input id="showNtToggle" type="checkbox"> Show NT</label>
-      <button id="nextPhaseBtn" class="ghost small">Next →</button>
+      <button id="nextPhaseBtn" class="ghost small" aria-label="Next phase"><span class="wideOnly">Next</span> →</button>
     </div>
     <div id="sectionTools"></div>
     <div id="items"></div>
@@ -305,23 +309,23 @@
 <div id="formModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="formModalTitle" aria-hidden="true"><div class="sheet formSheet"><div class="sheetHead"><h2 id="formModalTitle"></h2><button data-close="formModal" class="ghost">Close</button></div><div id="formModalBody"></div></div></div>
 <div id="reportModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle" aria-hidden="true"><div class="sheet"><div class="sheetHead"><h2 id="reportModalTitle">Evaluation Review</h2><button data-close="reportModal" class="ghost">Close</button></div><div id="finalizationIssues" class="finalizationIssues hidden"></div><pre id="aarText"></pre><div class="actions"><button id="confirmFinalizeBtn" class="action primary">Finalize Evaluation</button><button id="copyAar" class="action">Copy Review</button></div></div></div>
 
-<script src="vendor/supabase-js-2.118.0.min.js?v=3.4.13-web.6"></script>
-<script src="supabase-config.js?v=3.4.13-web.6"></script>
-<script src="permissions.js?v=3.4.13-web.6"></script>
-<script src="cloud-auth.js?v=3.4.13-web.6"></script>
-<script src="version.js?v=3.4.13-web.6"></script>
-<script src="tiers.js?v=3.4.13-web.6"></script>
-<script src="branding.js?v=3.4.13-web.6"></script>
-<script src="installations.js?v=3.4.13-web.6"></script>
-<script src="app.js?v=3.4.13-web.6"></script>
-<script src="cloud-sync.js?v=3.4.13-web.6"></script>
-<script src="cloud-roster-sync.js?v=3.4.13-web.6"></script>
-<script src="cloud-grading-sync.js?v=3.4.13-web.6"></script>
-<script src="cloud-closure-gate.js?v=3.4.13-web.6"></script>
-<script src="admin-ui.js?v=3.4.13-web.6"></script>
-<script src="trend-analytics.js?v=3.4.13-web.6"></script>
-<script src="program-manager-dashboard.js?v=3.4.13-web.6"></script>
-<script src="majcom-manager-dashboard.js?v=3.4.13-web.6"></script>
-<script src="enterprise-dashboard.js?v=3.4.13-web.6"></script>
+<script src="vendor/supabase-js-2.118.0.min.js?v=3.4.13-web.7"></script>
+<script src="supabase-config.js?v=3.4.13-web.7"></script>
+<script src="permissions.js?v=3.4.13-web.7"></script>
+<script src="cloud-auth.js?v=3.4.13-web.7"></script>
+<script src="version.js?v=3.4.13-web.7"></script>
+<script src="tiers.js?v=3.4.13-web.7"></script>
+<script src="branding.js?v=3.4.13-web.7"></script>
+<script src="installations.js?v=3.4.13-web.7"></script>
+<script src="app.js?v=3.4.13-web.7"></script>
+<script src="cloud-sync.js?v=3.4.13-web.7"></script>
+<script src="cloud-roster-sync.js?v=3.4.13-web.7"></script>
+<script src="cloud-grading-sync.js?v=3.4.13-web.7"></script>
+<script src="cloud-closure-gate.js?v=3.4.13-web.7"></script>
+<script src="admin-ui.js?v=3.4.13-web.7"></script>
+<script src="trend-analytics.js?v=3.4.13-web.7"></script>
+<script src="program-manager-dashboard.js?v=3.4.13-web.7"></script>
+<script src="majcom-manager-dashboard.js?v=3.4.13-web.7"></script>
+<script src="enterprise-dashboard.js?v=3.4.13-web.7"></script>
 </body>
 </html>

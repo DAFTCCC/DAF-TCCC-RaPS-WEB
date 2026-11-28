@@ -469,7 +469,10 @@ def main():
         page.locator('#observeModeBtn').click()
         page.evaluate('window.scrollTo(0,0)')
         expect(page.locator('#gradedTop')).not_to_be_visible()
-        assert page.locator('#tabs').bounding_box()['y'] < 700, 'The phone view should reach the phase tabs without both timers filling the screen'
+        first_row = page.locator('#items .item:not(.hiddenNt)').first
+        nav_top = page.locator('#evalPhaseNav').bounding_box()['y']
+        pass_box = first_row.locator('[data-rating="pass"]').bounding_box()
+        assert pass_box['y'] + pass_box['height'] <= nav_top, 'On a phone the first criterion and its grade buttons are on screen without scrolling'
         for selector in ['#globalTimer [data-act="start"]', '#globalTimer [data-act="stop"]',
                          '#quickCufTimer [data-act="start"]', '#quickCufTimer [data-act="stop"]']:
             assert page.locator(selector).bounding_box()['height'] >= 44, selector
