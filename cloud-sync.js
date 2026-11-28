@@ -732,7 +732,7 @@ async function pushClassUnlocked(c, options={}) {
     course_type: c.courseType || 'initial',
     curriculum_version_id: curriculum.id,
     start_date: c.date || null,
-    end_date: c.closedAt ? new Date(c.closedAt).toISOString().slice(0,10) : null,
+    end_date: c.closedAt ? (d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date(c.closedAt)) : null,
     status: mapLocalStatusToCloud(c),
     created_by: existing?.created_by || context.userId,
     app_data: serializeAppData(c),

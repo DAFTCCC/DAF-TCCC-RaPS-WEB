@@ -501,6 +501,9 @@ function canEditCurrentEvaluation(){
 // Installed Android app (Capacitor): files are bundled in the APK and its
 // storage is app data that the browser never evicts.
 function isNativeApp(){const cap=window.Capacitor;return !!(cap&&(cap.isNativePlatform?.()||cap.getPlatform?.()==='android'));}
+// Calendar date on this device (a class dated in the evening must not roll to
+// the next UTC day).
+function localDateKey(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 function cloudReachable(){
   const cloud=window.RAPS_CLOUD;
   return navigator.onLine===true&&cloud?.connected===true&&cloud?.offlineCached!==true;
@@ -1906,7 +1909,7 @@ function newClassForm(existing=null){
   $('formModalBody').innerHTML=`<form id="classForm"><div class="formGrid">
     <label><span>Class name *</span><input name="name" required value="${esc(existing?.name||'')}"></label><label><span>Tier *</span><select name="tierId" ${existing?'disabled':''}>${tOpts}</select></label>
     <label><span>Roster / course #</span><input name="roster" value="${esc(existing?.roster||'')}"></label><label><span>Course type</span><select name="courseType">${courseOpts}</select></label>
-    <label><span>Date</span><input name="date" type="date" value="${esc(existing?.date||new Date().toISOString().slice(0,10))}"></label><label><span>Site code / local standardized ID</span><input name="siteCode" value="${esc(existing?.siteCode||'')}" placeholder="e.g., HIK-01"></label>
+    <label><span>Date</span><input name="date" type="date" value="${esc(existing?.date||localDateKey())}"></label><label><span>Site code / local standardized ID</span><input name="siteCode" value="${esc(existing?.siteCode||'')}" placeholder="e.g., HIK-01"></label>
     <label class="full"><span>Supported MAJCOM / Command *</span><select name="majcom" required>${cmdOpts}</select><small class="fieldHelp">Select the command this training supports. TEST uses the same installations and training workflow. Use Show all for tenant/joint relationships.</small></label>
     <label class="full inlineCheck"><input name="showAllInstallations" type="checkbox"><span>Show all installations</span></label>
     <label class="full"><span>Home installation *</span><select name="homeInstallationId" required></select><small class="fieldHelp">${published?'The home installation is locked after the class is published to preserve its permissions and assessment records. Use the training location for off-site training.':'The stable installation ID is saved for analytics even if the displayed installation name changes.'}</small></label>
@@ -1960,17 +1963,59 @@ function addStudentForm(){
   const targetClassId=cls()?.id;
   $('studentForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),c=cls();if(c?.id!==targetClassId||isClassClosed(c)||!requireClassAccess('manageRoster',c))return;const ts=now();c.students.push({id:uuid(),classId:c.id,name:String(f.get('name')).trim(),rank:String(f.get('rank')||'').trim(),trainingId:String(f.get('trainingId')||'').trim(),appVersion:APP_VERSION,contentVersion:c.contentVersion||'',createdAt:ts,modifiedAt:ts,deviceId:db.deviceId,lastModifiedDeviceId:db.deviceId,syncStatus:SYNC_LOCAL,attempts:{}});saveDb();closeModal('formModal');renderClass();};openModal('formModal');
 }
+// Scenario profiles saved on this device, per tier: a named list of noncritical
+// criteria to mark NT. They only fill in the checklist; Apply to Class saves.
+const SCENARIO_PRESETS_KEY='RAPS_SCENARIO_PROFILES_V1';
+const SCENARIO_HELP=['Select the noncritical items that don’t apply to your local TTA scenarios. The TTA marks those items as NT (Not Tested) for the class. All critical items must be tested and are excluded from this list.','The grading profile locks when the first scenario attempt begins, so all students start with the same grading settings.','If a student performs an item marked NT, the evaluator may grade it for that attempt.'];
+function readScenarioPresets(){try{const v=JSON.parse(localStorage.getItem(SCENARIO_PRESETS_KEY)||'{}');return v&&typeof v==='object'&&!Array.isArray(v)?v:{};}catch{return {};}}
+function writeScenarioPresets(all){try{localStorage.setItem(SCENARIO_PRESETS_KEY,JSON.stringify(all));return true;}catch{return false;}}
+function scenarioPresetsFor(all,tierId){return (Array.isArray(all?.[tierId])?all[tierId]:[]).filter(p=>p&&typeof p.name==='string'&&Array.isArray(p.ids)).sort((a,b)=>a.name.localeCompare(b.name));}
+function upsertScenarioPreset(all,tierId,name,ids,at){
+  const clean=String(name||'').trim().replace(/\s+/g,' ').slice(0,60);if(!clean)return null;
+  const list=scenarioPresetsFor(all,tierId).filter(p=>p.name.toLowerCase()!==clean.toLowerCase());
+  list.push({name:clean,ids:[...new Set(ids)].sort(),savedAt:at});
+  return {...all,[tierId]:list.sort((a,b)=>a.name.localeCompare(b.name))};
+}
+function removeScenarioPreset(all,tierId,name){return {...all,[tierId]:scenarioPresetsFor(all,tierId).filter(p=>p.name!==name)};}
+// Only noncritical criteria in the current curriculum can be applied.
+function applicablePresetIds(preset,allowedIds){const allowed=new Set(allowedIds),ids=preset?.ids||[];return {ids:ids.filter(id=>allowed.has(id)),skipped:ids.filter(id=>!allowed.has(id)).length};}
 function scenarioForm(){
   const c=cls();if(isClassClosed(c)){alert('Closed classes are permanently locked.');return;}
   if(!requireClassAccess('manageClass',c))return;
   const locked=hasStartedClass(c), t=tier(), selected=new Set(c.scenarioNT||[]);
+  const eligible=t.sections.flatMap(s=>s.items).filter(i=>!i.critical).map(i=>i.id);
   $('formModalTitle').textContent=`Scenario Applicability${locked?' — LOCKED':''}`;
   const rows=t.sections.map(s=>{
     const its=s.items.filter(i=>!i.critical); if(!its.length)return '';
-    return `<h3>${esc(s.code)} — ${esc(s.title)}</h3>${its.map(i=>`<label class="scenarioRow"><input type="checkbox" data-scenario-nt="${i.id}" ${selected.has(i.id)?'checked':''} ${locked?'disabled':''}><div><b>${esc(i.id)}</b> ${esc(i.text)} ${i.provenance==='daf'?'<span class="localBadge">DAF SUPPLEMENTAL</span>':''}<br><small>Check = NT by default for new attempts</small></div></label>`).join('')}`;
+    return `<h3>${esc(s.code)} — ${esc(s.title)}</h3>${its.map(i=>`<label class="scenarioRow"><input type="checkbox" data-scenario-nt="${i.id}" ${selected.has(i.id)?'checked':''} ${locked?'disabled':''}><div><b>${esc(i.id)}</b> ${esc(i.text)} ${i.provenance==='daf'?'<span class="localBadge">DAF SUPPLEMENTAL</span>':''}</div></label>`).join('')}`;
   }).join('');
-  $('formModalBody').innerHTML=`<p class="helper">Use this only for NONCRITICAL criteria the base class scenario will not trigger. All critical criteria remain mandatory and are not eligible for class-level NT. Once the first attempt starts, the class profile locks for consistency. During an individual fluid scenario, an evaluator may still change a noncritical NT to an active grade when the scenario evolves.</p><div class="scenarioList">${rows}</div>${locked?'':`<div class="formActions"><button id="saveScenarioBtn" class="action primary">Save Scenario Profile</button></div>`}`;
-  if(!locked)$('saveScenarioBtn').onclick=()=>{if(cls()?.id!==c.id||isClassClosed(c)||hasStartedClass(c)||!requireClassAccess('manageClass',c))return;c.scenarioNT=[...document.querySelectorAll('[data-scenario-nt]:checked')].map(x=>x.dataset.scenarioNt);saveDb();closeModal('formModal');renderClass();};openModal('formModal');
+  const dis=locked?'disabled':'';
+  $('formModalBody').innerHTML=`<div class="scenarioHelp">${SCENARIO_HELP.map(x=>`<p class="helper noPad">${esc(x)}</p>`).join('')}</div>
+    <div class="scenarioPresets">
+      <label><span>Saved profiles on this device</span><select id="scenarioPresetSelect" ${dis}></select></label>
+      <button type="button" id="loadScenarioPresetBtn" class="action" ${dis}>Load</button>
+      <button type="button" id="deleteScenarioPresetBtn" class="ghost">Delete</button>
+    </div>
+    <div class="scenarioPresets saveRow">
+      <label><span>Save this selection as a profile</span><input id="scenarioPresetName" maxlength="60" placeholder="e.g., Urban night lane"></label>
+      <button type="button" id="saveScenarioPresetBtn" class="action">Save Profile</button>
+    </div>
+    <p id="scenarioPresetStatus" class="helper noPad" role="status" aria-live="polite"></p>
+    <div class="scenarioBulk"><button type="button" id="scenarioSelectAllBtn" class="ghost" ${dis}>Select all</button><button type="button" id="scenarioClearAllBtn" class="ghost" ${dis}>Clear all</button><span id="scenarioCount"></span></div>
+    <div class="scenarioList">${rows}</div>${locked?'':`<div class="formActions"><button id="saveScenarioBtn" class="action primary">Apply to Class</button></div>`}`;
+  const boxes=()=>[...document.querySelectorAll('[data-scenario-nt]')];
+  const status=text=>{$('scenarioPresetStatus').textContent=text;};
+  const count=()=>{$('scenarioCount').textContent=`${boxes().filter(b=>b.checked).length} of ${eligible.length} noncritical items marked NT`;};
+  const fillPresets=(pick='')=>{const list=scenarioPresetsFor(readScenarioPresets(),t.id);$('scenarioPresetSelect').innerHTML=`<option value="">${list.length?'Choose a saved profile…':'No saved profiles yet'}</option>${list.map(p=>`<option value="${esc(p.name)}" ${p.name===pick?'selected':''}>${esc(p.name)} (${p.ids.length} NT)</option>`).join('')}`;$('deleteScenarioPresetBtn').disabled=!list.length;};
+  const chosen=()=>scenarioPresetsFor(readScenarioPresets(),t.id).find(p=>p.name===$('scenarioPresetSelect').value);
+  fillPresets();count();
+  document.querySelectorAll('[data-scenario-nt]').forEach(b=>b.onchange=count);
+  $('scenarioSelectAllBtn').onclick=()=>{boxes().forEach(b=>{if(!b.disabled)b.checked=true;});count();};
+  $('scenarioClearAllBtn').onclick=()=>{boxes().forEach(b=>{if(!b.disabled)b.checked=false;});count();};
+  $('loadScenarioPresetBtn').onclick=()=>{const p=chosen();if(!p){status('Choose a saved profile to load.');return;}const {ids,skipped}=applicablePresetIds(p,eligible),on=new Set(ids);boxes().forEach(b=>{b.checked=on.has(b.dataset.scenarioNt);});count();$('scenarioPresetName').value=p.name;status(`Loaded “${p.name}”.${skipped?` ${skipped} item${skipped===1?' is':'s are'} no longer in this curriculum and ${skipped===1?'was':'were'} skipped.`:''} Tap Apply to Class to use it.`);};
+  $('deleteScenarioPresetBtn').onclick=()=>{const p=chosen();if(!p){status('Choose a saved profile to delete.');return;}if(!confirm(`Delete the saved profile “${p.name}” from this device?`))return;if(!writeScenarioPresets(removeScenarioPreset(readScenarioPresets(),t.id,p.name))){status('Could not update profiles on this device.');return;}fillPresets();status(`Deleted “${p.name}”.`);};
+  $('saveScenarioPresetBtn').onclick=()=>{const name=$('scenarioPresetName').value.trim();if(!name){status('Enter a name for the profile.');$('scenarioPresetName').focus();return;}const all=readScenarioPresets(),exists=scenarioPresetsFor(all,t.id).find(p=>p.name.toLowerCase()===name.toLowerCase());if(exists&&!confirm(`Replace the saved profile “${exists.name}”?`))return;const next=upsertScenarioPreset(all,t.id,name,boxes().filter(b=>b.checked).map(b=>b.dataset.scenarioNt),now());if(!next||!writeScenarioPresets(next)){status('Could not save the profile on this device. Check storage space and private browsing.');return;}fillPresets(scenarioPresetsFor(next,t.id).find(p=>p.name.toLowerCase()===name.toLowerCase())?.name);status(`Saved “${name}” on this device.`);};
+  if(!locked)$('saveScenarioBtn').onclick=()=>{if(cls()?.id!==c.id||isClassClosed(c)||hasStartedClass(c)||!requireClassAccess('manageClass',c))return;c.scenarioNT=boxes().filter(b=>b.checked).map(x=>x.dataset.scenarioNt);saveDb();closeModal('formModal');renderClass();};openModal('formModal');
 }
 
 // ---------- Evaluation ----------
@@ -2230,7 +2275,8 @@ function renderLearnerPracticeHistory(){
 }
 function itemMarkup(item){
   const st=evalState(),r=st.ratings[item.id]||'', forced=!!st.timerForced[item.id], linked=timersForItem(item.id), hide=r==='nt'&&!st.showNt&&!item.critical,reviewMode=!isObserveMode(st);
-  const badges=`${item.critical?'<span class="crit">CRITICAL</span>':''}${reviewMode?(item.provenance==='daf'?'<span class="localBadge">DAF SUPPLEMENTAL</span>':'<span class="sourceBadge">JTS/DHA</span>'):''}${reviewMode&&item.sourceDiscrepancy?'<span class="noteBadge">SOURCE NOTE</span>':''}${forced?'<span class="forcedBadge">TIMER FAIL</span>':''}`;
+  const lead=item.critical?'<span class="crit">CRITICAL</span> ':'';
+  const badges=`${reviewMode?(item.provenance==='daf'?'<span class="localBadge">DAF SUPPLEMENTAL</span>':'<span class="sourceBadge">JTS/DHA</span>'):''}${reviewMode&&item.sourceDiscrepancy?'<span class="noteBadge">SOURCE NOTE</span>':''}${forced?'<span class="forcedBadge">TIMER FAIL</span>':''}`;
   const sourceNote=reviewMode&&item.sourceNote?`<div class="sourceNote">${esc(item.sourceNote)}</div>`:'';
   const linkedTimers=linked.map(timerMarkup).join('');
   const buttons=tier().ratings.map(x=>{let disabled=false;if(forced&&x.key!=='fail')disabled=true;if(x.key==='nt'&&linked.some(d=>timerHasStarted(d.id)))disabled=true;return `<button type="button" class="choice ${x.key} ${r===x.key?'sel':''}" aria-pressed="${r===x.key}" aria-label="${esc(item.id)} ${esc(x.label)}" data-item="${item.id}" data-rating="${x.key}" data-intrinsic-disabled="${disabled}" ${disabled?'disabled':''}>${esc(x.label)}</button>`;}).join('');
@@ -2240,7 +2286,7 @@ function itemMarkup(item){
   const observation=st.observations?.[item.id]||{},tools=`<div class="observationTools"><button type="button" class="ghost small" data-mark-observation="${item.id}" aria-label="Mark ${esc(item.id)} for review">${observation.reviewNeeded?'Marked for review ✓':'Mark moment'}</button><button type="button" class="ghost small diagnosticReviewButton" data-failure="${item.id}">Observation &amp; coaching</button><div class="observationTags" role="group" aria-label="${esc(item.id)} diagnostic observations">${OBSERVATION_TAGS.map(([key,label])=>`<button type="button" class="ghost small" data-observation-tag="${key}" data-observation-item="${item.id}" aria-pressed="${(observation.tags||[]).includes(key)}">${esc(label)}</button>`).join('')}</div></div>`;
   const noteOpen=reviewMode||!!st.noteOpen?.[item.id],hasNote=!!String(st.notes[item.id]||'').trim();
   const noteArea=noteOpen?`<textarea class="note" data-note="${item.id}" aria-label="${esc(item.id)} evaluator note" placeholder="Evaluator note">${esc(st.notes[item.id]||'')}</textarea>`:`<button class="noteToggle ghost small" data-note-toggle="${item.id}">Note${hasNote?' ✓':''}</button>`;
-  return `<article class="item ${hide?'hiddenNt':''}" data-article="${item.id}"><div class="itemText"><span class="id">${esc(item.id)}</span> · ${esc(item.text)} ${badges}</div>${sourceNote}${linkedTimers}<div class="choices" role="group" aria-label="${esc(item.id)} official grade">${buttons}</div>${tools}${failSummary}<div class="stamp">${esc(status)}</div>${noteArea}</article>`;
+  return `<article class="item ${hide?'hiddenNt':''}" data-article="${item.id}"><div class="itemText"><span class="id">${esc(item.id)}</span> ${lead}${esc(item.text)} ${badges}</div>${sourceNote}${linkedTimers}<div class="choices" role="group" aria-label="${esc(item.id)} official grade">${buttons}</div>${tools}${failSummary}<div class="stamp">${esc(status)}</div>${noteArea}</article>`;
 }
 const NT_REASONS=[
   ['scenario','Scenario did not trigger criterion'],
@@ -2309,8 +2355,22 @@ function requestFailureClassification(itemId,required=false){
   };
   openModal('formModal');
 }
+// Tapping the selected grade again clears it, so a mis-tap can be undone in
+// place. The event log keeps the clear, and Undo restores the prior grade.
+function clearRating(itemId){
+  const st=evalState(),i=itemById(itemId);if(!st||!i||st.finalizedAt||!st.ratings[itemId])return false;
+  if(st.timerForced[itemId]){alert('A triggered timing standard was not met, so this criterion stays FAIL unless the timer instance is voided with an audit reason.');return false;}
+  const prior=st.ratings[itemId],fd=st.failureDetails?.[itemId];
+  const documented=prior==='fail'&&fd&&((fd.mode&&fd.mode!=='unclassified')||fd.contributor||String(fd.comment||'').trim());
+  if(documented&&!confirm(`Clear the FAIL on ${i.id}? Its failure notes will be removed. You can Undo right after.`))return false;
+  return commitObservation(itemId,attempt=>{
+    for(const key of ['ratings','methods','stamps','ntReasons','failureDetails'])if(attempt[key])delete attempt[key][itemId];
+    const o=attempt.observations?.[itemId];if(o&&!(o.tags||[]).length)delete attempt.observations[itemId];
+  },`${i.id} → CLEARED`,`Grade ${prior.toUpperCase()} removed by evaluator`);
+}
 function setRating(itemId,rating,method='explicit'){
   const st=evalState(),i=itemById(itemId); if(!st||!i||st.finalizedAt)return;
+  if(method==='explicit'&&st.ratings[itemId]===rating)return clearRating(itemId);
   if(st.timerForced[itemId]&&rating!=='fail'){alert('A triggered timing standard was not met. This criterion must be graded FAIL unless the erroneous timer instance is voided with an audit reason.');return;}
   if(rating==='nt'&&timersForItem(itemId).some(d=>timerHasStarted(d.id))){alert('NT is unavailable because a linked timed intervention was initiated.');return;}
   if(rating==='nt')return requestNtReason(itemId);
@@ -2994,7 +3054,7 @@ async function exportManagementSummaryCsv(){
   const rows=[['record_type','scope_key','scope_name','supported_majcom','classes','bases','students','a1_finalized','first_pass_rate','finalized_students','final_pass_rate','remediation_rate','remediation_success','critical_failure_rate','failed_observations','contributor_classified_rate','top_performance_contributor','app_version','installation_catalog_version']];
   const push=(type,key,name,cmd,g,bases='')=>rows.push([type,key,name,cmd,g.classes,bases,g.students,g.a1Final,g.a1Rate==null?'':(g.a1Rate*100).toFixed(1),g.finalized,g.finalRate==null?'':(g.finalRate*100).toFixed(1),g.remediationRate==null?'':(g.remediationRate*100).toFixed(1),g.remediationSuccess==null?'':(g.remediationSuccess*100).toFixed(1),g.criticalRate==null?'':(g.criticalRate*100).toFixed(1),g.failObs,g.rcaRate==null?'':(g.rcaRate*100).toFixed(1),g.rootRows[0]?.label||'',APP_VERSION,LOCATION_DATA.catalogVersion||'']);
   push('OVERALL','ALL','Current management scope','',overall,new Set(scope.map(c=>c.homeInstallationId||c.homeInstallationName).filter(Boolean)).size);maj.forEach(x=>push('MAJCOM',x.key,x.label,x.key,x.a,x.bases.size));inst.forEach(x=>push('INSTALLATION',x.key,x.label,x.sub,x.a,1));
-  await saveFile(`TCCC_Management_Summary_${new Date().toISOString().slice(0,10)}.csv`,bytes(csv(rows)),'text/csv');
+  await saveFile(`TCCC_Management_Summary_${localDateKey()}.csv`,bytes(csv(rows)),'text/csv');
 }
 function durationStatic(d,x){if(Number.isFinite(x.finalDurationMs))return x.finalDurationMs;let active=x.activeMs||0,cont=x.continuousMs||0,max=x.maxContinuousMs||0;if(x.running&&x.activeStartedAt&&!timerNeedsRecovery(x)){const dd=elapsedSafe(x.activeStartedAt,x.activeStartedMono,x.runtimeId);active+=dd;cont+=dd;}max=Math.max(max,cont);if(d.gradingClock==='wall')return Math.max(0,elapsedSafe(x.wallStart,x.wallStartMono,x.runtimeId)-(x.adminPauseMs||0));if(d.gradingClock==='continuous')return max;return active;}
 function resultStatic(d,x){if(x.voided)return 'VOID';if(!x.wallStop)return 'INCOMPLETE';const dur=durationStatic(d,x);let met=false;if(d.mode==='max')met=dur<=d.seconds*1000;else if(d.mode==='min')met=dur>=d.seconds*1000;else met=dur>=(d.minSeconds||0)*1000&&dur<=(d.maxSeconds||Infinity)*1000;return met?'MET':'NOTMET';}
@@ -3342,7 +3402,7 @@ renderHome();
 
 // Web/PWA bootstrap only. Evaluator/data logic above is shared with APK v3.0.0.
 (function initRapsPwaUpdateManager(){
-  const UPDATE_BUILD = '3.4.13-web.5';
+  const UPDATE_BUILD = '3.4.13-web.6';
   const MIN_CHECK_INTERVAL_MS = 60 * 1000;
   const PERIODIC_CHECK_MS = 15 * 60 * 1000;
 
