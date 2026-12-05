@@ -100,7 +100,7 @@ def main():
         assert page.evaluate('window.__offlineTest.reachable()') is False, 'Fixture must be offline'
         panel = page.locator('#offlineReadyPanel')
         expect(panel).to_be_visible()
-        expect(panel).to_contain_text('NOT OFFLINE READY')
+        expect(panel).to_contain_text('Not offline ready')
         expect(panel).to_contain_text('Reload RaPS once while connected')
         checks.append('the Offline Ready panel names what is missing (app not saved for offline use in this fixture)')
 
@@ -108,7 +108,7 @@ def main():
         page.locator('[data-start="s1"][data-attempt="1"]').click()
         page.locator('#beginAttemptAck').check()
         page.locator('#beginAttemptBtn').click()
-        expect(page.locator('#attemptBadge')).to_contain_text('OFFLINE')
+        expect(page.locator('#attemptBadge')).to_contain_text('Offline')
         a = page.evaluate('window.__offlineTest.attempt("s1",1)')
         assert a['pendingServerClaim'] is True and a['fieldStartedAt'] == a['startedAt']
         checks.append('an assessment starts offline and is saved immediately')
@@ -118,19 +118,19 @@ def main():
         page.locator('#reviewModeBtn').click()
         page.locator('#finalizeBtn').click()
         page.locator('#confirmFinalizeBtn').click()
-        expect(page.locator('#attemptBadge')).to_contain_text('FINALIZED · AWAITING SYNC')
+        expect(page.locator('#attemptBadge')).to_contain_text('Finalized · awaiting sync')
         assert any('Finalize this evaluation on this device' in d for d in dialogs)
         a = page.evaluate('window.__offlineTest.attempt("s1",1)')
         assert a['pendingServerFinalization'] is True and a['finalResult'] == 'PASS' and a['fieldFinalizedAt'] == a['finalizedAt']
         expect(page.locator('#finalizeBtn')).to_be_disabled()
         assert page.locator('#items button.choice').first.is_disabled(), 'Sealed record must be read-only'
-        checks.append('finalizing offline seals the record read-only as FINALIZED · AWAITING SYNC')
+        checks.append('finalizing offline seals the record read-only as Finalized · awaiting sync')
 
         # Survive a full reload.
         enter()
         page.evaluate('window.__offlineTest.open()')
-        expect(page.locator('.rosterRow', has_text='Pass Learner')).to_contain_text('FINALIZED · AWAITING SYNC')
-        expect(page.locator('.rosterRow', has_text='Pass Learner')).to_contain_text('PASS · ON DEVICE')
+        expect(page.locator('.rosterRow', has_text='Pass Learner')).to_contain_text('Finalized · awaiting sync')
+        expect(page.locator('.rosterRow', has_text='Pass Learner')).to_contain_text('PASS · on device')
         stored = page.evaluate('window.__offlineTest.stored("s1",1)')
         assert stored['pendingServerFinalization'] is True and stored['finalResult'] == 'PASS'
         checks.append('the sealed record and its status survive a reload')
@@ -144,7 +144,7 @@ def main():
         page.locator('#reviewModeBtn').click()
         page.locator('#finalizeBtn').click()
         page.locator('#confirmFinalizeBtn').click()
-        expect(page.locator('#attemptBadge')).to_contain_text('FINALIZED · AWAITING SYNC')
+        expect(page.locator('#attemptBadge')).to_contain_text('Finalized · awaiting sync')
         page.evaluate('window.__offlineTest.open()')
         retest = page.locator('[data-start="s2"][data-attempt="2"]')
         expect(retest).to_be_disabled()

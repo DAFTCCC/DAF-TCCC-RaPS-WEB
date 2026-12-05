@@ -188,7 +188,9 @@ def main():
                       // The highlight is transient; keyboard focus remains on the actual target.
                       const target=document.querySelector('.unresolvedFocus')||document.activeElement?.closest('#items .item'),first=target?.querySelector('.choice:not(:disabled)');
                       const header=document.querySelector('#evalHeader').getBoundingClientRect(),timer=document.querySelector('#activeTimersCard').getBoundingClientRect();
-                      return {targetTop:target?.getBoundingClientRect().top,gradeTop:first?.getBoundingClientRect().top,obstructionBottom:Math.max(header.bottom,timer.bottom),gradeFocused:document.activeElement===first};
+                      // The running-timer dock obstructs only when it is over the checklist; on wide screens it sits in the side column.
+                      const t=target?.getBoundingClientRect(),overlaps=!!t&&timer.height>0&&timer.right>t.left&&timer.left<t.right;
+                      return {targetTop:t?.top,gradeTop:first?.getBoundingClientRect().top,obstructionBottom:overlaps?Math.max(header.bottom,timer.bottom):header.bottom,dockBeside:!!t&&!overlaps&&timer.height>0,gradeFocused:document.activeElement===first};
                     }""")
                     if width in (390,844):
                         page.screenshot(path=str(ARTIFACTS/f'running-scrolled-{width}x{height}.png'))

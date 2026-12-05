@@ -160,7 +160,7 @@ def main():
 
         about = page.locator('[data-open-branding]')
         about.click()
-        branding = page.get_by_role('dialog', name='About / Ownership / Contact', exact=True)
+        branding = page.get_by_role('dialog', name='About / ownership / contact', exact=True)
         expect(branding).to_be_visible()
         page.keyboard.press('Escape')
         expect(branding).not_to_be_visible()
@@ -200,7 +200,7 @@ def main():
         checks.append('the actual authentication gate traps focus above coaching, then restores its modal and finally the application background')
 
         page.locator('#finalizeBtn').click()
-        report = page.get_by_role('dialog', name='Evaluation Review', exact=True)
+        report = page.get_by_role('dialog', name='Evaluation review', exact=True)
         expect(report).to_be_visible()
         page.locator('#copyAar').focus()
         page.keyboard.press('Tab')
