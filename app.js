@@ -524,6 +524,19 @@ function statusText(value){
 const COURSE_TYPES=[['initial','Initial qualification'],['sustainment','Sustainment / refresher'],['remediation','Remediation'],['calibration','Instructor / evaluator calibration'],['other','Other']];
 const SCENARIO_DIFFICULTIES=[['foundational','Foundational'],['standard','Standard'],['advanced','Advanced / high workload']];
 const optionLabel=(list,value)=>(list.find(([v])=>v===value)||[])[1]||String(value||'').replace(/-/g,' ');
+// Phase titles arrive in capitals from the curriculum. Show them in sentence
+// case, keep acronyms, and drop a leading copy of the phase code.
+const TITLE_KEEP=new Set(['ASM','CUF','TFC','DAF','IED','IED-HEADS','MARCH','MACE','CPR','TCCC','CLS','CMC','CPP','H','H2','TQ','IV','IO','TXA','DD','MIST','PAWS']);
+function readableTitle(code,title){
+  let t=String(title||'').replace(new RegExp(`^${String(code||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\s+—\\s+`),'');
+  if(t!==t.toUpperCase())return t;
+  let first=true;
+  return t.replace(/\(([^)]*)\)|[A-Za-z][A-Za-z0-9-]*/g,(w,paren)=>{
+    if(paren!==undefined)return w;
+    const out=TITLE_KEEP.has(w)||/\d/.test(w)?w:first?w.charAt(0)+w.slice(1).toLowerCase():w.toLowerCase();
+    first=false;return out;
+  });
+}
 // Calendar date on this device (a class dated in the evening must not roll to
 // the next UTC day).
 function localDateKey(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -2209,7 +2222,7 @@ function renderSection(){
   const t=tier(),st=evalState(),sec=t.sections.find(s=>s.code===st.section)||t.sections[0]; st.section=sec.code;
   const applicable=sec.items.filter(i=>st.ratings[i.id]!=='nt').length;
   const resolved=sec.items.filter(i=>['pass','fail','nt'].includes(st.ratings[i.id]) && !(i.critical&&st.ratings[i.id]==='nt') && !(i.critical&&st.ratings[i.id]==='fail'&&criticalFailureCauseMissing(i,st))).length;
-  $('sectionTitle').textContent=`${sec.code} — ${sec.title}`;$('sectionTitle').title=`${sec.code} — ${sec.title}`; $('sectionProgress').textContent=`${resolved}/${sec.items.length} resolved · ${applicable} active`;
+  $('sectionTitle').innerHTML=`<span class="phaseCode">${esc(sec.code)}</span> ${esc(readableTitle(sec.code,sec.title))}`;$('sectionTitle').title=`${sec.code} — ${readableTitle(sec.code,sec.title)}`; $('sectionProgress').textContent=`${resolved}/${sec.items.length} resolved · ${applicable} active`;
   const tools=(t.timers||[]).filter(d=>d.section===sec.code&&!d.linkedItemId).map(timerMarkup).join('');
   const inst=(t.instantEvents||[]).filter(i=>i.section===sec.code);
   $('sectionTools').innerHTML=tools+(inst.length?`<div class="instantGrid">${inst.map(i=>`<button class="instantBtn" data-instant="${i.id}">${esc(i.label)}${st.instants[i.id]?`<br><small>${wall(st.instants[i.id])}</small>`:''}</button>`).join('')}</div>`:'');
@@ -2588,13 +2601,13 @@ function timerAction(id,act){
 }
 function timerMarkup(d){
   const s=timerStore(d.id),x=currentInstance(d.id),recovery=timerNeedsRecovery(x),status=recovery?'recovery':timerAggregateStatus(d); const dur=x&&!recovery?gradingDuration(d,x):0;
-  const liveStatus=recovery?'RECOVERY REQUIRED — VOID AND RESTART':status==='met'?'STANDARD MET':status==='notmet'?'STANDARD NOT MET':status==='live-met'?'STANDARD CURRENTLY MET':'READY / INCOMPLETE';
+  const liveStatus=recovery?'Recovery required — void and restart':status==='met'?'Standard met':status==='notmet'?'Standard not met':status==='live-met'?'Standard currently met':'Ready / incomplete';
   const clsx=status==='notmet'||recovery?'bad':status==='met'||status==='live-met'?'good':'';
-  const prov=d.provenance==='daf'?'<span class="localBadge">DAF SUPPLEMENTAL TIMER</span>':'<span class="sourceBadge">SOURCE TIMER</span>';
-  const startLabel=x?.paused?'RESUME':x?.running?'RUNNING':'START';
-  const pauseBtn=d.pausePolicy==='admin-only'?`<button type="button" class="timerBtn admin" data-timer="${d.id}" data-act="admin" aria-label="Administrative hold ${esc(d.label)}">ADMIN HOLD</button>`:`<button type="button" class="timerBtn pause" data-timer="${d.id}" data-act="pause" aria-label="Pause ${esc(d.label)}">PAUSE</button>`;
-  const history=s.instances.filter(z=>z.wallStart).map(z=>`<div class="timerInstance"><span>#${z.index}${z.voided?' VOID':''}</span><span>${z.voided?esc(z.voidReason):`${fmt(gradingDuration(d,z,z.wallStop||now()))} · ${rawTimerResult(d,z,z.wallStop||now()).toUpperCase()}`}</span></div>`).join('');
-  return `<div class="toolCard"><div class="toolTitle">${esc(d.label)} · ${esc(d.standard)} ${prov}</div><div class="timerDisplay ${status==='notmet'||recovery?'bad':status==='incomplete'?'':'good'}" data-display="${d.id}">${recovery?'--:--':fmt(dur)}</div><div class="timerBtns"><button type="button" class="timerBtn start" data-timer="${d.id}" data-act="start" data-intrinsic-disabled="${!!x?.running}" aria-label="${esc(startLabel)} ${esc(d.label)}" ${x?.running?'disabled':''}>${startLabel}</button>${pauseBtn}<button type="button" class="timerBtn stop" data-timer="${d.id}" data-act="stop" aria-label="${d.section==='GLOBAL'?'End':'Stop'} ${esc(d.label)}">${d.section==='GLOBAL'?'END':'STOP'}</button>${d.repeatable?`<button type="button" class="timerBtn reset" data-timer="${d.id}" data-act="reset" aria-label="Next instance of ${esc(d.label)}">NEXT / RESET</button>`:''}<button type="button" class="timerBtn reset" data-timer="${d.id}" data-act="void" aria-label="Void instance of ${esc(d.label)}">VOID</button></div><div class="timerMeta"><span class="${clsx}">${liveStatus}</span> · Grading clock: ${esc(d.gradingClock||'active')}${d.continuousRequired?' · continuous segment required':''}${x?.paused?` · ${x.pauseKind==='admin'?'ADMIN HOLD':'TACTICAL PAUSE'}`:''}</div>${history?`<div class="timerHistory">${history}</div>`:''}</div>`;
+  const prov=d.provenance==='daf'?'<span class="localBadge">DAF supplemental timer</span>':'<span class="sourceBadge">Source timer</span>';
+  const startLabel=x?.paused?'Resume':x?.running?'Running':'Start';
+  const pauseBtn=d.pausePolicy==='admin-only'?`<button type="button" class="timerBtn admin" data-timer="${d.id}" data-act="admin" aria-label="Administrative hold ${esc(d.label)}">Admin hold</button>`:`<button type="button" class="timerBtn pause" data-timer="${d.id}" data-act="pause" aria-label="Pause ${esc(d.label)}">Pause</button>`;
+  const history=s.instances.filter(z=>z.wallStart).map(z=>`<div class="timerInstance"><span>#${z.index}${z.voided?' void':''}</span><span>${z.voided?esc(z.voidReason):`${fmt(gradingDuration(d,z,z.wallStop||now()))} · ${statusText(rawTimerResult(d,z,z.wallStop||now()))}`}</span></div>`).join('');
+  return `<div class="toolCard"><div class="toolTitle">${esc(d.label)} · ${esc(d.standard)} ${prov}</div><div class="timerDisplay ${status==='notmet'||recovery?'bad':status==='incomplete'?'':'good'}" data-display="${d.id}">${recovery?'--:--':fmt(dur)}</div><div class="timerBtns"><button type="button" class="timerBtn start" data-timer="${d.id}" data-act="start" data-intrinsic-disabled="${!!x?.running}" aria-label="${esc(startLabel)} ${esc(d.label)}" ${x?.running?'disabled':''}>${startLabel}</button>${pauseBtn}<button type="button" class="timerBtn stop" data-timer="${d.id}" data-act="stop" aria-label="${d.section==='GLOBAL'?'End':'Stop'} ${esc(d.label)}">${d.section==='GLOBAL'?'End':'Stop'}</button>${d.repeatable?`<button type="button" class="timerBtn reset" data-timer="${d.id}" data-act="reset" aria-label="Next instance of ${esc(d.label)}">Next / reset</button>`:''}<button type="button" class="timerBtn reset" data-timer="${d.id}" data-act="void" aria-label="Void instance of ${esc(d.label)}">Void</button></div><div class="timerMeta"><span class="${clsx}">${liveStatus}</span> · Grading clock: ${esc(d.gradingClock||'active')}${d.continuousRequired?' · continuous segment required':''}${x?.paused?` · ${x.pauseKind==='admin'?'Admin hold':'Tactical pause'}`:''}</div>${history?`<div class="timerHistory">${history}</div>`:''}</div>`;
 }
 function renderActiveTimers(){
   const t=tier(),st=evalState(),list=$('activeTimers');if(!t||!st||!list)return;
@@ -2611,12 +2624,12 @@ function renderActiveTimers(){
       row=document.createElement('div');row.className='activeTimerRow';row.dataset.activeTimerKey=key;
       const name=document.createElement('span');name.className='activeTimerName';
       const elapsed=document.createElement('b');elapsed.className='activeTimerElapsed';
-      const stop=document.createElement('button');stop.type='button';stop.className='timerBtn stop activeTimerStop';stop.dataset.activeTimerStop=d.id;stop.textContent='STOP';
+      const stop=document.createElement('button');stop.type='button';stop.className='timerBtn stop activeTimerStop';stop.dataset.activeTimerStop=d.id;stop.textContent='Stop';
       row.append(name,elapsed,stop);
     }
     keep.add(key);
-    setFieldText(row.querySelector('.activeTimerName'),`${d.label} #${x.index}${recovery?' (RECOVERY REQUIRED)':x.paused?' (PAUSED)':''}`);
-    setFieldText(row.querySelector('.activeTimerElapsed'),recovery?'VOID / RESTART':fmt(gradingDuration(d,x)));
+    setFieldText(row.querySelector('.activeTimerName'),`${d.label} #${x.index}${recovery?' (recovery required)':x.paused?' (paused)':''}`);
+    setFieldText(row.querySelector('.activeTimerElapsed'),recovery?'Void / restart':fmt(gradingDuration(d,x)));
     const stop=row.querySelector('[data-active-timer-stop]');stop.disabled=recovery||locked;stop.setAttribute('aria-label',`Stop ${d.label}, instance ${x.index}`);
     if(list.children[index]!==row)list.insertBefore(row,list.children[index]||null);
   });
@@ -3490,7 +3503,7 @@ renderHome();
 
 // Web/PWA bootstrap only. Evaluator/data logic above is shared with APK v3.0.0.
 (function initRapsPwaUpdateManager(){
-  const UPDATE_BUILD = '3.4.13-web.10';
+  const UPDATE_BUILD = '3.4.13-web.11';
   const MIN_CHECK_INTERVAL_MS = 60 * 1000;
   const PERIODIC_CHECK_MS = 15 * 60 * 1000;
 

@@ -42,7 +42,7 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 .timerDisplay.running::after {
-  content: "RUNNING";
+  content: "Running";
   display: inline-block;
   margin-left: .55rem;
   font-size: .58em;
@@ -51,7 +51,7 @@
   opacity: .8;
 }
 .timerDisplay.paused::after {
-  content: "PAUSED";
+  content: "Paused";
   display: inline-block;
   margin-left: .55rem;
   font-size: .58em;
@@ -1260,3 +1260,27 @@ button,.action,.ghost,.tab,.choice,.timerBtn,.modeSegment,.areaTab{transition:ba
 .cloudIdentityDot{background:var(--warning)}
 .cloudIdentityDot.connected{background:var(--positive)}
 .cloudIdentityDot.denied{background:var(--negative)}
+
+/* Grading screen (unslop stage 3, 3.4.13-web.11) */
+/* Signature: phase codes are small monospace key-tags wherever a phase appears. */
+.phaseCode{display:inline-block;margin-right:8px;padding:1px 6px;border:1px solid var(--hairline-strong);border-radius:5px;background:var(--raised);
+  font-family:var(--font-mono);font-size:.8125rem;font-weight:500;line-height:1.4;color:var(--text-2);vertical-align:1px}
+:is(#bottomTabs,#checklistBottomTabs,#tabs) .tab{font-family:var(--font-mono);font-size:.875rem;font-weight:500;border-radius:6px}
+.evalPhaseCourse{font-family:var(--font-mono);font-weight:500;color:var(--muted)}
+.qfMeta b{font-family:var(--font-mono);font-weight:500}
+#sectionTitle{display:flex;align-items:center;min-width:0;font-weight:600}
+/* The moment: the lane clock. Neutral until a standard is met or missed. */
+.timerDisplay{font-weight:600;color:var(--text)}
+.timerDisplay.good{color:var(--positive)}
+.timerDisplay.bad{color:var(--negative)}
+#evalView .laneTimers .timerDisplay{font-size:2rem;line-height:1.1;font-weight:500}
+@media(max-width:559px){#evalView.observeMode .laneTimers .timerDisplay{font-size:1.25rem}}
+.timerDisplay.running::after,.timerDisplay.paused::after{font-family:inherit;font-size:.75rem;font-weight:500;letter-spacing:0}
+/* Timer controls: flat, sentence case. Start, Stop and End keep their meaning colors. */
+.timerBtn{font-weight:600;letter-spacing:0;text-transform:none}
+.timerBtn:is(.admin,.reset){background:var(--raised);color:var(--text);border-color:var(--hairline-strong)}
+/* Header numbers read label-then-figure; labels are quiet sentence case. */
+.kpis small{font-size:12px;color:var(--muted);letter-spacing:0;text-transform:none}
+.kpis strong{font-weight:500}
+.modeSegment{font-weight:600;letter-spacing:0}
+@media(max-width:699px){#evalView .laneControls>.observationFeedback{order:3}}

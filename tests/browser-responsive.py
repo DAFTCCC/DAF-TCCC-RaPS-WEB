@@ -81,7 +81,10 @@ MEASURE = r"""() => {
   const overflow=[...document.querySelectorAll('body *')].filter(e=>visible(e)&&!e.closest('.hidden')&&e.getBoundingClientRect().right>innerWidth+1).map(e=>({selector:path(e),right:Math.round(e.getBoundingClientRect().right),text:e.innerText?.slice(0,70)})).slice(0,15);
   const fonts=Object.fromEntries(['.itemText','.rowTitle','#studentLabel','.formGrid label','.choice','.modeSegment','.helper'].map(selector=>{const e=[...document.querySelectorAll(selector)].find(visible);return[selector,e?parseFloat(getComputedStyle(e).fontSize):null];}));
   const bodyFont=getComputedStyle(document.body).fontFamily;
-  const inconsistentFonts=controls.filter(e=>getComputedStyle(e).fontFamily!==bodyFont).map(path);
+  // Phase tabs are deliberately monospace key-tags (the design signature); every other control uses the body font.
+  const monoFont=getComputedStyle(document.documentElement).getPropertyValue('--font-mono').trim();
+  const isPhaseTab=e=>e.matches('#bottomTabs .tab,#checklistBottomTabs .tab,#tabs .tab');
+  const inconsistentFonts=controls.filter(e=>isPhaseTab(e)?!monoFont||getComputedStyle(e).fontFamily.replace(/\s/g,'')!==monoFont.replace(/\s/g,''):getComputedStyle(e).fontFamily!==bodyFont).map(path);
   const editableFonts=controls.filter(e=>e.matches('input,select,textarea')).map(e=>({selector:path(e),size:parseFloat(getComputedStyle(e).fontSize)}));
   const rgbColors=value=>[...value.matchAll(/rgba?\(([^)]+)\)/g)].map(match=>match[1].split(/[,\s/]+/).filter(Boolean).slice(0,3).map(Number));
   const luminance=rgb=>rgb.map(value=>value/255).map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4).reduce((sum,value,index)=>sum+value*[.2126,.7152,.0722][index],0);

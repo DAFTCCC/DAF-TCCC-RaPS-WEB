@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://raps-supabase.asuscomm.com wss://raps-supabase.asuscomm.com;">
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=3.4.13-web.10">
+<link rel="stylesheet" href="styles.css?v=3.4.13-web.11">
 <title>TCCC Evaluation Suite</title>
 </head>
 <body>
@@ -235,10 +235,10 @@
     <span id="assessmentConnectivity" class="assessmentConnectivity"></span>
   </div>
   <div class="kpis">
-    <div><small>ELAPSED</small><strong id="elapsedTop">00:00</strong></div>
-    <div><small>CRITICAL FAIL</small><strong id="criticalTop">0</strong></div>
-    <div class="scoreKpi"><small>SCORE</small><strong id="gradedTop">—</strong></div>
-    <div><small>UNRESOLVED</small><strong id="unresolvedTop">0</strong></div>
+    <div><small>Elapsed</small><strong id="elapsedTop">00:00</strong></div>
+    <div><small>Critical fails</small><strong id="criticalTop">0</strong></div>
+    <div class="scoreKpi"><small>Score</small><strong id="gradedTop">—</strong></div>
+    <div><small>Unresolved</small><strong id="unresolvedTop">0</strong></div>
   </div>
 </header>
 
@@ -256,8 +256,8 @@
     <div id="tabs" class="tabs"></div>
     <div class="laneControls">
       <div class="modeSegmented" role="group" aria-label="Evaluator mode">
-        <button id="observeModeBtn" class="modeSegment active" type="button" aria-pressed="true">OBSERVE</button>
-        <button id="reviewModeBtn" class="modeSegment" type="button" aria-pressed="false">REVIEW</button>
+        <button id="observeModeBtn" class="modeSegment active" type="button" aria-pressed="true">Observe</button>
+        <button id="reviewModeBtn" class="modeSegment" type="button" aria-pressed="false">Review</button>
       </div>
       <div id="observationFeedback" class="observationFeedback" role="status" aria-live="polite" aria-atomic="false">
         <span id="observationFeedbackText"></span>
@@ -314,23 +314,23 @@
 <div id="formModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="formModalTitle" aria-hidden="true"><div class="sheet formSheet"><div class="sheetHead"><h2 id="formModalTitle"></h2><button data-close="formModal" class="ghost">Close</button></div><div id="formModalBody"></div></div></div>
 <div id="reportModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle" aria-hidden="true"><div class="sheet"><div class="sheetHead"><h2 id="reportModalTitle">Evaluation review</h2><button data-close="reportModal" class="ghost">Close</button></div><div id="finalizationIssues" class="finalizationIssues hidden"></div><pre id="aarText"></pre><div class="actions"><button id="confirmFinalizeBtn" class="action primary">Finalize evaluation</button><button id="copyAar" class="action">Copy review</button></div></div></div>
 
-<script src="vendor/supabase-js-2.118.0.min.js?v=3.4.13-web.10"></script>
-<script src="supabase-config.js?v=3.4.13-web.10"></script>
-<script src="permissions.js?v=3.4.13-web.10"></script>
-<script src="cloud-auth.js?v=3.4.13-web.10"></script>
-<script src="version.js?v=3.4.13-web.10"></script>
-<script src="tiers.js?v=3.4.13-web.10"></script>
-<script src="branding.js?v=3.4.13-web.10"></script>
-<script src="installations.js?v=3.4.13-web.10"></script>
-<script src="app.js?v=3.4.13-web.10"></script>
-<script src="cloud-sync.js?v=3.4.13-web.10"></script>
-<script src="cloud-roster-sync.js?v=3.4.13-web.10"></script>
-<script src="cloud-grading-sync.js?v=3.4.13-web.10"></script>
-<script src="cloud-closure-gate.js?v=3.4.13-web.10"></script>
-<script src="admin-ui.js?v=3.4.13-web.10"></script>
-<script src="trend-analytics.js?v=3.4.13-web.10"></script>
-<script src="program-manager-dashboard.js?v=3.4.13-web.10"></script>
-<script src="majcom-manager-dashboard.js?v=3.4.13-web.10"></script>
-<script src="enterprise-dashboard.js?v=3.4.13-web.10"></script>
+<script src="vendor/supabase-js-2.118.0.min.js?v=3.4.13-web.11"></script>
+<script src="supabase-config.js?v=3.4.13-web.11"></script>
+<script src="permissions.js?v=3.4.13-web.11"></script>
+<script src="cloud-auth.js?v=3.4.13-web.11"></script>
+<script src="version.js?v=3.4.13-web.11"></script>
+<script src="tiers.js?v=3.4.13-web.11"></script>
+<script src="branding.js?v=3.4.13-web.11"></script>
+<script src="installations.js?v=3.4.13-web.11"></script>
+<script src="app.js?v=3.4.13-web.11"></script>
+<script src="cloud-sync.js?v=3.4.13-web.11"></script>
+<script src="cloud-roster-sync.js?v=3.4.13-web.11"></script>
+<script src="cloud-grading-sync.js?v=3.4.13-web.11"></script>
+<script src="cloud-closure-gate.js?v=3.4.13-web.11"></script>
+<script src="admin-ui.js?v=3.4.13-web.11"></script>
+<script src="trend-analytics.js?v=3.4.13-web.11"></script>
+<script src="program-manager-dashboard.js?v=3.4.13-web.11"></script>
+<script src="majcom-manager-dashboard.js?v=3.4.13-web.11"></script>
+<script src="enterprise-dashboard.js?v=3.4.13-web.11"></script>
 </body>
 </html>
