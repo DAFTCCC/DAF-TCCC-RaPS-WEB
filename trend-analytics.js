@@ -134,19 +134,25 @@ function render(target, model) {
     return;
   }
   const k = model.kpis;
+  // Summary figures: a label, the number, and what it is out of.
   const kpis = [
-    ['First-attempt pass rate', pct(k.firstPassRate), `${k.firstAttempts} first attempts`],
+    ['First-attempt pass rate', pct(k.firstPassRate), `of ${k.firstAttempts} first attempts`],
     ['Retest recovery', pct(k.recoveryRate), `${k.recovered} of ${k.failedFirst - k.awaitingRetest} retested passed`],
-    ['Awaiting retest', k.awaitingRetest, 'Failed Attempt 1, no retest yet']
-  ].map(([label, value, sub]) => `<div class="kpi"><small>${esc(label)}</small><strong>${esc(value)}</strong><span>${esc(sub)}</span></div>`).join('');
-  const missed = model.mostMissed.length ? `<table class="analyticsTable trendTable"><thead><tr><th>Criterion</th><th>Missed</th><th>Main cause · suggestion</th></tr></thead><tbody>${
-    model.mostMissed.map(r => `<tr><td><b>${esc(r.code)}</b>${r.critical ? ' <span class="crit">CRITICAL</span>' : ''}<br><small>${esc(r.text || '')}${r.tier ? ` · ${esc(r.tier)}` : ''}</small></td><td>${pct(r.missRate)}<br><small>${r.fails}/${r.graded}</small></td><td>${cause(r)}</td></tr>`).join('')
-  }</tbody></table>` : `<p class="helper">No criterion has been graded ${model.thresholds.MIN_GRADED}+ times with a miss yet.</p>`;
-  const calibration = model.calibration.length ? `<table class="analyticsTable trendTable"><thead><tr><th>Evaluator</th><th>Miss rate</th><th>Peers, same criteria</th><th>Check</th></tr></thead><tbody>${
-    model.calibration.map(r => `<tr><td>${esc(r.name)}<br><small>${r.graded} graded</small></td><td>${pct(r.observed)}</td><td>${pct(r.expected)}</td><td>${r.flag ? `<span class="calibrationFlag">Grades ${r.flag} than peers · calibration review</span>` : 'Consistent with peers'}</td></tr>`).join('')
-  }</tbody></table>` : `<p class="helper">Calibration needs evaluators with ${model.thresholds.MIN_CALIBRATION}+ graded criteria shared with peers.</p>`;
-  const monthly = model.monthly.length ? model.monthly.map(m => `<div class="trendBar"><span>${esc(m.month)}</span><div><i style="width:${Math.round((m.rate || 0) * 100)}%"></i></div><b>${pct(m.rate)}</b><small>${m.total}</small></div>`).join('') : '';
-  target.innerHTML = `<div class="analyticsKpis trendKpis">${kpis}</div>
+    ['Awaiting retest', k.awaitingRetest, 'failed Attempt 1, no retest yet']
+  ].map(([label, value, sub]) => `<div class="trendStat"><span class="trendStatLabel">${esc(label)}</span><strong>${esc(value)}</strong><span class="trendStatSub">${esc(sub)}</span></div>`).join('');
+  // The moment: a ranked list with one thin bar per criterion. The top miss
+  // carries the accent; the rest stay neutral so the biggest gap reads first.
+  const missed = model.mostMissed.length ? `<ol class="missRank">${
+    model.mostMissed.map((r, i) => `<li${i === 0 ? ' class="lead"' : ''}><div class="missRow"><span class="missCode">${esc(r.code)}</span>${r.critical ? '<span class="crit">CRITICAL</span>' : ''}<span class="missText">${esc(r.text || '')}</span><span class="missRate">${pct(r.missRate)}</span></div>`
+      + `<div class="missBar" aria-hidden="true"><i style="width:${Math.max(1, Math.round(r.missRate * 100))}%"></i></div>`
+      + `<div class="missMeta">${r.fails} of ${r.graded} graded${r.tier ? ` · ${esc(r.tier)}` : ''} · ${cause(r)}</div></li>`).join('')
+  }</ol>` : `<p class="helper">No criterion has been graded ${model.thresholds.MIN_GRADED}+ times with a miss yet.</p>`;
+  const calibration = model.calibration.length ? `<div class="analyticsTableWrap"><table class="analyticsTable trendTable"><thead><tr><th>Evaluator</th><th>Miss rate</th><th>Peers, same criteria</th><th>Check</th></tr></thead><tbody>${
+    model.calibration.map(r => `<tr><td>${esc(r.name)}<br><small>${r.graded} graded</small></td><td>${pct(r.observed)}</td><td>${pct(r.expected)}</td><td>${r.flag ? `<span class="calibrationFlag">Grades ${r.flag} than peers · calibration review</span>` : '<span class="calibrationOk">Consistent with peers</span>'}</td></tr>`).join('')
+  }</tbody></table></div>` : `<p class="helper">Calibration needs evaluators with ${model.thresholds.MIN_CALIBRATION}+ graded criteria shared with peers.</p>`;
+  const monthName = key => { const [y, m] = String(key).split('-').map(Number); return y && m ? new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) : key; };
+  const monthly = model.monthly.length ? model.monthly.map((m, i, all) => `<div class="trendBar${i === all.length - 1 ? ' latest' : ''}"><span>${esc(monthName(m.month))}</span><div><i style="width:${Math.round((m.rate || 0) * 100)}%"></i></div><b>${pct(m.rate)}</b><small>${m.total}</small></div>`).join('') : '';
+  target.innerHTML = `<div class="trendStats">${kpis}</div>
     <h3>Most-missed criteria</h3>${missed}
     <h3>First-attempt pass rate by month</h3>${monthly || '<p class="helper">No dated first attempts.</p>'}
     <h3>Grading consistency</h3>${calibration}

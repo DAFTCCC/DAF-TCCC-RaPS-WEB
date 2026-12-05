@@ -1284,3 +1284,37 @@ button,.action,.ghost,.tab,.choice,.timerBtn,.modeSegment,.areaTab{transition:ba
 .kpis strong{font-weight:500}
 .modeSegment{font-weight:600;letter-spacing:0}
 @media(max-width:699px){#evalView .laneControls>.observationFeedback{order:3}}
+
+/* Dashboards and Missed Trends (unslop stage 4, 3.4.13-web.12) */
+.crit{background:var(--negative-soft);color:var(--negative);border:1px solid var(--negative);border-radius:5px;font-weight:600}
+.trendStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 8px}
+@media(max-width:599px){.trendStats{grid-template-columns:minmax(0,1fr)}}
+.trendStat{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--hairline);border-radius:10px;background:var(--surface)}
+.trendStatLabel{font-size:.8125rem;color:var(--muted)}
+.trendStat strong{font-size:1.75rem;line-height:1.1;font-weight:500;font-variant-numeric:tabular-nums;color:var(--text)}
+.trendStatSub{font-size:.8125rem;color:var(--text-2)}
+.missRank{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:0}
+.missRank li{padding:12px 0;border-bottom:1px solid var(--hairline)}
+.missRow{display:flex;align-items:baseline;gap:8px;min-width:0}
+.missCode{flex:none;font-family:var(--font-mono);font-size:.8125rem;color:var(--text-2)}
+.missRow .crit{flex:none;font-size:11px;padding:1px 6px}
+.missText{flex:1 1 auto;min-width:0;font-size:.9375rem;line-height:1.4;color:var(--text)}
+.missRate{flex:none;font-size:1rem;font-weight:500;font-variant-numeric:tabular-nums;color:var(--text)}
+.missBar{height:4px;margin:8px 0 6px;border-radius:2px;background:var(--raised-2);overflow:hidden}
+.missBar i{display:block;height:100%;border-radius:2px;background:var(--muted)}
+.missRank li.lead .missBar i{background:var(--accent)}
+.missRank li.lead .missRate{color:var(--accent)}
+.missMeta{font-size:.8125rem;color:var(--muted);line-height:1.45}
+.trendBar{grid-template-columns:80px 1fr 44px 32px;font-size:.8125rem}
+.trendBar>div{height:6px;border-radius:3px;background:var(--raised-2)}
+.trendBar i{background:var(--muted)}
+.trendBar.latest i{background:var(--accent)}
+.trendBar b{font-weight:500;font-variant-numeric:tabular-nums}
+.trendBar small{font-family:var(--font-mono)}
+.calibrationFlag{display:inline-flex;align-items:center;gap:6px;padding:0;background:none;color:var(--warning);font-size:.8125rem;font-weight:500}
+.calibrationFlag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--warning)}
+.calibrationOk{color:var(--text-2);font-size:.8125rem}
+@media(max-width:599px){.missRow{flex-wrap:wrap}.missText{flex-basis:100%;order:3}.missRate{margin-left:auto}}
+/* Eyebrows on the safety and sign-in screens are quiet context, not accent. */
+.eyebrow{color:var(--muted);font-size:.8125rem;font-weight:500;letter-spacing:0;text-transform:none}
+.safetyHeadlineGrid strong{font-weight:600;letter-spacing:0}
