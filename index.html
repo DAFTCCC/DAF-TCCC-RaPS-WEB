@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://raps-supabase.asuscomm.com wss://raps-supabase.asuscomm.com;">
 <link rel="icon" type="image/png" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=3.4.13-web.7">
+<link rel="stylesheet" href="styles.css?v=3.4.13-web.11">
 <title>TCCC Evaluation Suite</title>
 </head>
 <body>
@@ -27,7 +27,7 @@
       <div><strong>OFFLINE-FIRST + CLOUD SYNC</strong><span>Authorized RaPS records sync through Supabase while the device retains an offline-first working copy.</span></div>
     </div>
     <details class="safetyDetails">
-      <summary>View Safeguards</summary>
+      <summary>View safeguards</summary>
       <div class="safetyOwnerBox"><strong id="safetyOwnerLine">Program ownership</strong><span id="safetyContactLine"></span></div>
       <div class="safetyRules">
         <div><b>Training/evaluation use only</b><span>Use this application to support TCCC skills assessment. It is not clinical decision support and is not an operational casualty or medical record.</span></div>
@@ -39,90 +39,91 @@
       </div>
     </details>
     <label class="safetyAckRow"><input id="safetyAck" type="checkbox"><span>I understand the safeguards and will use this tool only for authorized TCCC training/evaluation.</span></label>
-    <button id="safetyEnterBtn" class="action primary safetyEnter" type="button" disabled>Acknowledge &amp; Continue</button>
+    <button id="safetyEnterBtn" class="action primary safetyEnter" type="button" disabled>Acknowledge &amp; continue</button>
     <p class="safetyFinePrint">Acknowledgment is required once per app session. Authentication, role/scope, classes, rosters, and authorized evaluation data may sync to Supabase. Do not enter PHI, CUI, classified, or operationally sensitive information.</p>
   </div>
 </div>
 <div id="homeView" class="view">
   <main class="homeMain">
-    <section class="hero">
-      <img class="heroIcon" src="assets/app-icon.png" alt="TCCC Evaluation Suite icon">
-      <div class="eyebrow">TACTICAL COMBAT CASUALTY CARE</div>
-      <h1 data-brand-product>TCCC Evaluation Suite</h1>
-      <p>Offline-first TCCC evaluation, training management, readiness analysis, and local program oversight for Tier 1–4 assessments.</p>
-      <div class="versionLine">v<span id="appVersion">—</span> · Web/PWA · Offline-first + Supabase enterprise sync</div>
-    </section>
+    <header class="appHeader">
+      <img class="appHeaderIcon" src="assets/app-icon.png" alt="">
+      <div>
+        <h1 data-brand-product>TCCC Evaluation Suite</h1>
+        <p>Grade Tier 1–4 TCCC assessments on any device, online or off, and see where students miss.</p>
+      </div>
+    </header>
     <nav id="appAreaNav" class="appAreaNav" aria-label="Application areas">
-      <button class="areaTab active" data-home-area="evaluate">EVALUATE</button>
-      <button class="areaTab" data-home-area="manage">MANAGE TRAINING</button>
-      <button class="areaTab" data-home-area="readiness">READINESS</button>
-      <button class="areaTab" data-home-area="program">PROGRAM</button>
+      <button class="areaTab active" data-home-area="evaluate">Evaluate</button>
+      <button class="areaTab" data-home-area="manage">Manage training</button>
+      <button class="areaTab" data-home-area="readiness">Readiness</button>
+      <button class="areaTab" data-home-area="program">Program</button>
     </nav>
 
     <section id="areaEvaluate" class="appArea" data-app-area="evaluate">
-      <div class="areaIntro"><b>EVALUATE</b><span>My Classes · Resume Assessment · Start Assessment · Live evaluator workflow</span></div>
+      <p class="areaIntro">Open a class to grade students, or create a new one.</p>
       <section class="homeActions">
-        <button id="newClassBtn" class="action primary big">+ New Class</button>
-        <button id="syncClassesBtn" class="action big" type="button">Sync Classes</button>
+        <button id="newClassBtn" class="action primary big"><span class="icon" data-icon="plus" aria-hidden="true"></span>New class</button>
+        <button id="syncClassesBtn" class="action big" type="button">Sync classes</button>
       </section>
       <div id="classSyncStatus" class="classSyncStatus" data-mode="local">Local classes ready</div>
       <section class="card">
-        <div class="cardHead"><span>My Classes</span><span id="classCount">0</span></div>
+        <div class="cardHead"><span>My classes</span><span id="classCount">0</span></div>
         <div id="classList" class="classList"></div>
       </section>
       <section class="card infoCard">
-        <div class="cardHead"><span>Evaluator Workflow</span><span>CUF → TFC → MARCH-PAWS</span></div>
+        <div class="cardHead"><span>Evaluator workflow</span><span>CUF → TFC → MARCH-PAWS</span></div>
         <div class="workflow"><div><b>1</b><span>Create/open class</span></div><div><b>2</b><span>Select participant</span></div><div><b>3</b><span>Observe &amp; grade</span></div><div><b>4</b><span>Review &amp; finalize</span></div></div>
       </section>
     </section>
 
     <section id="areaManage" class="appArea hidden" data-app-area="manage">
-      <div class="areaIntro"><b>MANAGE TRAINING</b><span>Rosters · Class management · Attempts · Remediation · Completion · Reports · Exports</span></div>
+      <p class="areaIntro">Rosters, attempts, remediation, completion and exports for the classes on this device.</p>
       <section class="homeActions">
-        <button id="importBackupBtn" class="action big">Restore Backup</button>
+        <button id="importBackupBtn" class="action big">Restore backup</button>
         <input id="backupImportFile" type="file" accept=".json,application/json" hidden>
       </section>
       <section class="card">
-        <div class="cardHead"><span>Local Classes</span><span>Open a class to manage training</span></div>
+        <div class="cardHead"><span>Local classes</span><span>Open a class to manage training</span></div>
         <div id="manageClassList" class="classList"></div>
       </section>
       <section id="trashCard" class="card hidden">
-        <div class="cardHead"><span>Enterprise Shared Trash</span><span id="trashCount">0</span></div>
+        <div class="cardHead"><span>Shared trash</span><span id="trashCount">0</span></div>
         <p class="helper">Synced deletions hide classes across devices and can be restored by Enterprise Administrators. Check each class's sync status before switching devices. Closed classes use the audited server archive workflow.</p>
         <div id="trashList" class="classList"></div>
       </section>
     </section>
 
     <section id="areaReadiness" class="appArea hidden" data-app-area="readiness">
-      <div class="areaIntro"><b>READINESS</b><span>Competency gaps · Scenario coverage · Remediation effectiveness · Performance trends</span></div>
+      <p class="areaIntro">Where students miss, how often each criterion is tested, and whether remediation works.</p>
       <section class="card managementCard">
-        <div class="cardHead"><span>Readiness Intelligence</span><span id="managementScopeLabel">All local classes</span></div>
+        <div class="cardHead"><span>Readiness intelligence</span><span id="managementScopeLabel">All local classes</span></div>
         <p class="helper">Performance when tested is shown separately from how often a criterion was tested. NT remains excluded from student performance scoring.</p>
         <div id="managementKpis" class="analyticsKpis"></div>
         <details class="analyticsDetails" open>
-          <summary>Observed Performance Contributors &amp; Competency Gaps</summary>
-          <div class="analyticsSplit"><div><h3>Observed Performance Contributors</h3><div id="managementRootCauses"></div></div><div><h3>Highest Competency Gaps</h3><div id="managementGapTable"></div></div></div>
+          <summary>Observed performance contributors &amp; competency gaps</summary>
+          <div class="analyticsSplit"><div><h3>Observed performance contributors</h3><div id="managementRootCauses"></div></div><div><h3>Highest competency gaps</h3><div id="managementGapTable"></div></div></div>
         </details>
       </section>
     </section>
 
     <section id="areaProgram" class="appArea hidden" data-app-area="program">
-      <div class="areaIntro"><b>PROGRAM</b><span>Installation views · MAJCOM views · Evaluator calibration · Curriculum versions · Data quality</span></div>
+      <p class="areaIntro">Installation and MAJCOM results, evaluator calibration, curriculum versions and data quality.</p>
       <section class="card managementCard">
-        <div class="cardHead"><span>Program Views</span><span>Local analytics · Cloud identity enabled</span></div>
-        <p class="helper">Authentication, role/scope, classes, rosters, and evaluation records use Supabase synchronization with an offline-first local working copy.</p>
+        <div class="cardHead"><span>Program views</span><span>Synced records on this device</span></div>
+        <p class="helper">Shows the classes and evaluations synced to this device. Work done offline appears after the next sync.</p>
         <div class="managementFilters">
           <label><span>MAJCOM / Command</span><select id="managementMajcom"></select></label>
           <label><span>Home installation</span><select id="managementInstallation"></select></label>
           <label><span>Tier</span><select id="managementTier"><option value="">All tiers</option><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3">Tier 3</option><option value="4">Tier 4</option></select></label>
           <label><span>Course type</span><select id="managementCourseType"><option value="">All course types</option><option value="initial">Initial qualification</option><option value="sustainment">Sustainment / refresher</option><option value="remediation">Remediation</option><option value="calibration">Instructor / evaluator calibration</option><option value="other">Other</option></select></label>
-          <button id="managementResetBtn" class="ghost small" type="button">Reset Scope</button>
+          <button id="managementResetBtn" class="ghost small" type="button">Reset scope</button>
         </div>
-        <details class="analyticsDetails" open><summary>MAJCOM &amp; Installation Performance</summary><div id="managementMajcomTable"></div><div id="managementInstallationTable" class="managementTableGap"></div></details>
+        <details class="analyticsDetails" open><summary>MAJCOM &amp; installation performance</summary><div id="managementMajcomTable"></div><div id="managementInstallationTable" class="managementTableGap"></div></details>
         <div id="managementDataQuality" class="dataQualityPanel"></div>
-        <div class="exportGrid managementExports"><button id="managementSummaryCsvBtn" class="action primary">Management Summary CSV</button><button id="enterpriseAnalyticsCsvBtn" class="action">Enterprise Detail CSV</button></div>
+        <div class="exportGrid managementExports"><button id="managementSummaryCsvBtn" class="action primary">Management summary CSV</button><button id="enterpriseAnalyticsCsvBtn" class="action">Enterprise detail CSV</button></div>
       </section>
     </section>
+      <p class="versionLine">Version <span id="appVersion">—</span></p>
   </main>
 </div>
 
@@ -135,29 +136,29 @@
       <button id="jumpRosterBtn" class="action" type="button">Jump to student roster</button>
     </nav>
     <section class="card">
-      <div class="cardHead"><span>Class / Scenario <span id="classState" class="statusPill"></span></span><div><button id="resolveClassConflictBtn" class="ghost small hidden" type="button">Resolve Class Conflict</button> <button id="editClassBtn" class="ghost small">Edit</button></div></div>
-      <div id="closedBanner" class="closedBanner hidden"><b>CLASS CLOSED</b><span id="closedBannerText"></span></div>
+      <div class="cardHead"><span>Class and scenario <span id="classState" class="statusPill"></span></span><div><button id="resolveClassConflictBtn" class="ghost small hidden" type="button">Resolve class conflict</button> <button id="editClassBtn" class="ghost small">Edit</button></div></div>
+      <div id="closedBanner" class="closedBanner hidden"><b>Class closed</b><span id="closedBannerText"></span></div>
       <div id="closedArchiveStatus" class="closedArchiveStatus hidden" aria-live="polite"></div>
       <div id="offlineReadyPanel" class="offlineReady hidden" role="status" aria-live="polite"></div>
       <div id="classMeta" class="classMeta"></div>
     </section>
     <section class="card">
-      <div class="cardHead"><span>Scenario Applicability</span><span id="scenarioCoverage"></span></div>
+      <div class="cardHead"><span>Scenario applicability</span><span id="scenarioCoverage"></span></div>
       <p class="helper">Select the noncritical items that don’t apply to your local TTA scenarios. The TTA marks those items as NT (Not Tested) for the class. All critical items must be tested and are excluded from this list.</p>
-      <div class="scenarioTools"><button id="scenarioBtn" class="action">Configure Scenario NT</button></div>
+      <div class="scenarioTools"><button id="scenarioBtn" class="action">Configure scenario NT</button></div>
     </section>
     <section class="card analyticsCard">
-      <div class="cardHead"><span>Class Performance Intelligence</span><span id="analyticsScope">Finalized Attempt 1</span></div>
+      <div class="cardHead"><span>Class performance intelligence</span><span id="analyticsScope">Finalized Attempt 1</span></div>
       <div id="classAnalyticsKpis" class="analyticsKpis"></div>
       <details class="analyticsDetails" open>
-        <summary>Training Gaps &amp; Observed Performance Contributors</summary>
+        <summary>Training gaps &amp; observed performance contributors</summary>
         <div class="analyticsSplit">
-          <div><h3>Highest Competency Gaps</h3><div id="classGapTable"></div></div>
-          <div><h3>Observed Performance Contributors</h3><div id="classRootCauses"></div></div>
+          <div><h3>Highest competency gaps</h3><div id="classGapTable"></div></div>
+          <div><h3>Observed performance contributors</h3><div id="classRootCauses"></div></div>
         </div>
       </details>
       <details class="analyticsDetails">
-        <summary>Student Comparison &amp; Competency Heat Map</summary>
+        <summary>Student comparison &amp; competency heat map</summary>
         <div id="studentComparison"></div>
         <div id="classHeatmap" class="heatmapWrap"></div>
         <div id="evaluatorSignals" class="evaluatorSignals"></div>
@@ -167,11 +168,11 @@
       <div class="cardHead"><span>Roster</span><span id="rosterCount"></span></div>
       <div id="activeEvaluationLockBanner" class="activeEvaluationLockBanner hidden" aria-live="polite"></div>
       <div id="rosterNoticeBanner" class="activeEvaluationLockBanner hidden" role="status" aria-live="polite"></div>
-      <p class="helper assessmentPreflight"><b>Before starting:</b> Assessments can be started, graded, and finalized without a connection once this class shows OFFLINE READY. Finalized records sync with Sync Classes. Voiding an assessment that already reached the server needs a connection. Confirm the student, scenario, and equipment before starting.</p>
+      <p class="helper assessmentPreflight"><b>Before starting:</b> Assessments can be started, graded, and finalized without a connection once this class shows Offline ready. Finalized records sync with Sync classes. Voiding an assessment that already reached the server needs a connection. Confirm the student, scenario, and equipment before starting.</p>
       <div class="rosterTools">
-        <button id="addStudentBtn" class="action primary">+ Add Student</button>
-        <button id="importRosterBtn" class="action">Import Roster CSV</button>
-        <button id="assignStudentsBtn" class="action">Assign Students</button>
+        <button id="addStudentBtn" class="action primary"><span class="icon" data-icon="plus" aria-hidden="true"></span>Add student</button>
+        <button id="importRosterBtn" class="action">Import roster CSV</button>
+        <button id="assignStudentsBtn" class="action">Assign students</button>
         <input id="rosterFile" type="file" accept=".csv,text/csv" hidden>
       </div>
       <div class="rosterFilterBar" aria-label="Roster filters">
@@ -180,8 +181,8 @@
         <div id="rosterFilters" class="rosterFilters">
           <button class="filterChip active" data-roster-filter="all">All</button>
           <button class="filterChip hidden" data-roster-filter="mine" id="mineFilterChip">Mine</button>
-          <button class="filterChip" data-roster-filter="not-started">Not Started</button>
-          <button class="filterChip" data-roster-filter="in-progress">In Progress</button>
+          <button class="filterChip" data-roster-filter="not-started">Not started</button>
+          <button class="filterChip" data-roster-filter="in-progress">In progress</button>
           <button class="filterChip" data-roster-filter="failed">Failed</button>
           <button class="filterChip" data-roster-filter="remediation">Remediation</button>
           <button class="filterChip" data-roster-filter="qualified">Qualified</button>
@@ -190,29 +191,29 @@
       <div id="rosterList" class="rosterList"></div>
     </section>
     <section class="card">
-      <div class="cardHead"><span>Class Export</span><span>Course completion</span></div>
+      <div class="cardHead"><span>Class export</span><span>Course completion</span></div>
       <div class="primaryExportRow">
-        <button id="classPdfBtn" class="action primary">Export Class Summary</button>
+        <button id="classPdfBtn" class="action primary">Export class summary</button>
         <div class="moreExports">
-          <button id="moreExportsBtn" class="action" type="button" aria-expanded="false" aria-controls="moreExportsMenu">More Exports ▾</button>
+          <button id="moreExportsBtn" class="action" type="button" aria-expanded="false" aria-controls="moreExportsMenu">More exports ▾</button>
           <div id="moreExportsMenu" class="exportGrid exportMenu hidden" aria-label="Additional class exports">
             <button id="classSummaryCsvBtn" class="action">Summary CSV</button>
             <button id="classCriteriaCsvBtn" class="action">Criteria CSV</button>
             <button id="classTimersCsvBtn" class="action">Timer CSV</button>
-            <button id="classEventsCsvBtn" class="action">Event / Audit CSV</button>
-            <button id="classAnalyticsCsvBtn" class="action">Performance Analytics CSV</button>
-            <button id="classEnterpriseCsvBtn" class="action">Enterprise Detail CSV</button>
+            <button id="classEventsCsvBtn" class="action">Event / audit CSV</button>
+            <button id="classAnalyticsCsvBtn" class="action">Performance analytics CSV</button>
+            <button id="classEnterpriseCsvBtn" class="action">Enterprise detail CSV</button>
             <button id="backupClassBtn" class="action">Backup JSON</button>
           </div>
         </div>
       </div>
     </section>
     <section class="card">
-      <div class="cardHead"><span>Class Management</span><span>Audit controls</span></div>
+      <div class="cardHead"><span>Class management</span><span>Audit controls</span></div>
       <p class="helper">Close permanently locks a completed class and triggers server-side CSV retention after cloud synchronization. Closed-class archive deletion is an audited Enterprise Administrator action only.</p>
       <div class="exportGrid">
-        <button id="closeClassBtn" class="action primary hidden">Verify &amp; Close Class</button>
-        <button id="deleteClassBtn" class="action danger hidden">Delete Class</button>
+        <button id="closeClassBtn" class="action primary hidden">Verify &amp; close class</button>
+        <button id="deleteClassBtn" class="action danger hidden">Delete class</button>
       </div>
       <div id="closureGatePanel" class="closureGate hidden" aria-live="polite"></div>
     </section>
@@ -222,9 +223,10 @@
 <div id="evalView" class="view hidden">
 <header id="evalHeader">
   <div class="brandRow">
-    <button id="backRoster" class="ghost">← Roster</button>
+    <button id="backRoster" class="ghost" aria-label="Back to roster">← <span class="wideOnly">Roster</span></button>
     <div class="evalIdentity"><h1 id="tierTitle"></h1><div class="sub" id="tierSource"></div></div>
     <button id="daylightModeBtn" class="ghost small daylightModeBtn" type="button" aria-pressed="false" title="Switch the assessment to a bright, high-contrast display">Daylight display</button>
+    <button id="gloveModeBtn" class="ghost small displayToggle" type="button" aria-pressed="false" title="Larger grade buttons with more space between them, for grading with gloves">Gloves</button>
   </div>
   <div class="studentBar"><strong id="studentLabel"></strong><span id="attemptBadge"></span></div>
   <div class="assessmentSaveStatus" aria-label="Assessment save and connection status">
@@ -233,27 +235,29 @@
     <span id="assessmentConnectivity" class="assessmentConnectivity"></span>
   </div>
   <div class="kpis">
-    <div><small>ELAPSED</small><strong id="elapsedTop">00:00</strong></div>
-    <div><small>CRITICAL FAIL</small><strong id="criticalTop">0</strong></div>
-    <div class="scoreKpi"><small>SCORE</small><strong id="gradedTop">—</strong></div>
-    <div><small>UNRESOLVED</small><strong id="unresolvedTop">0</strong></div>
+    <div><small>Elapsed</small><strong id="elapsedTop">00:00</strong></div>
+    <div><small>Critical fails</small><strong id="criticalTop">0</strong></div>
+    <div class="scoreKpi"><small>Score</small><strong id="gradedTop">—</strong></div>
+    <div><small>Unresolved</small><strong id="unresolvedTop">0</strong></div>
   </div>
 </header>
 
 <main class="evalMain">
-  <section id="instructionsCard" class="card"><div class="cardHead"><span>Evaluation Standard</span><span id="attemptLabel"></span></div><p id="instructions"></p><div class="gradeLegend"><b>PASS</b> observed and standard met · <b>FAIL</b> observed and standard not met · <b>NT</b> intentionally not tested · <b>Blank</b> unresolved. NT is excluded from the performance score.</div></section>
-  <div id="laneTimers" class="laneTimers">
-    <section id="globalTimerCard" class="card hidden"><div class="cardHead"><span>Overall TTA Clock</span><span id="globalTimerStandard"></span></div><div id="globalTimer"></div></section>
-    <section id="quickCufTimerCard" class="card hidden"><div class="cardHead"><span>Quick Timer — CUF Tourniquet</span><span id="quickCufTimerStandard"></span></div><div id="quickCufTimer"></div></section>
+  <section id="instructionsCard" class="card"><div class="cardHead"><span>Evaluation standard</span><span id="attemptLabel"></span></div><p id="instructions"></p><div class="gradeLegend"><b>PASS</b> observed and standard met · <b>FAIL</b> observed and standard not met · <b>NT</b> intentionally not tested · <b>Blank</b> unresolved. NT is excluded from the performance score.</div></section>
+  <div id="laneSide" class="laneSide">
+    <div id="laneTimers" class="laneTimers">
+      <section id="globalTimerCard" class="card hidden"><div class="cardHead"><span>Overall TTA clock</span><span id="globalTimerStandard"></span></div><div id="globalTimer"></div></section>
+      <section id="quickCufTimerCard" class="card hidden"><div class="cardHead"><span>Quick timer — CUF tourniquet</span><span id="quickCufTimerStandard"></span></div><div id="quickCufTimer"></div></section>
+    </div>
+    <section id="activeTimersCard" class="card hidden"><div class="cardHead"><span>Active timers</span><span id="activeTimerCount"></span></div><div id="activeTimers" class="activeTimers"></div></section>
   </div>
-  <section id="activeTimersCard" class="card hidden"><div class="cardHead"><span>Active Timers</span><span id="activeTimerCount"></span></div><div id="activeTimers" class="activeTimers"></div></section>
   <section class="card">
     <div class="cardHead sectionHead"><span id="sectionTitle">Skills Checklist</span><span id="sectionProgress"></span></div>
     <div id="tabs" class="tabs"></div>
     <div class="laneControls">
       <div class="modeSegmented" role="group" aria-label="Evaluator mode">
-        <button id="observeModeBtn" class="modeSegment active" type="button" aria-pressed="true">OBSERVE</button>
-        <button id="reviewModeBtn" class="modeSegment" type="button" aria-pressed="false">REVIEW</button>
+        <button id="observeModeBtn" class="modeSegment active" type="button" aria-pressed="true">Observe</button>
+        <button id="reviewModeBtn" class="modeSegment" type="button" aria-pressed="false">Review</button>
       </div>
       <div id="observationFeedback" class="observationFeedback" role="status" aria-live="polite" aria-atomic="false">
         <span id="observationFeedbackText"></span>
@@ -265,21 +269,22 @@
     <div id="observeFocus" class="observeFocus" aria-live="polite"></div>
     <div class="phaseToolbar">
       <button id="prevPhaseBtn" class="ghost small" aria-label="Previous phase">← <span class="wideOnly">Previous</span></button>
-      <button id="nextUnresolvedBtn" class="action compact">Next Unresolved</button>
+      <button id="nextUnresolvedBtn" class="action compact">Next unresolved</button>
       <label class="toggleLabel"><input id="showNtToggle" type="checkbox"> Show NT</label>
       <button id="nextPhaseBtn" class="ghost small" aria-label="Next phase"><span class="wideOnly">Next</span> →</button>
+      <button id="quickFindBtn" class="ghost small" type="button" aria-label="Find a criterion" aria-keyshortcuts="/" title="Find a criterion (press /)">Find</button>
     </div>
     <div id="sectionTools"></div>
     <div id="items"></div>
-    <div class="blockCloseout"><div id="checklistBottomTabs" class="tabs" role="group" aria-label="Checklist section navigation"></div><button id="nextUnresolvedBottomBtn" class="action primary nextUnresolvedAction">Next Unresolved</button><div id="blockCloseoutHint" class="helper"></div></div>
+    <div class="blockCloseout"><div id="checklistBottomTabs" class="tabs" role="group" aria-label="Checklist section navigation"></div><button id="nextUnresolvedBottomBtn" class="action primary nextUnresolvedAction">Next unresolved</button><div id="blockCloseoutHint" class="helper"></div></div>
   </section>
   <section id="reviewTimelineCard" class="card">
-    <div class="cardHead"><span>Clinical / Evaluation Timeline</span><span id="eventCount"></span></div>
+    <div class="cardHead"><span>Clinical / evaluation timeline</span><span id="eventCount"></span></div>
     <div id="timeline" class="timeline"></div>
   </section>
   <section id="learnerPracticeHistory" class="card hidden"></section>
   <section id="reviewSignoffCard" class="card signoff">
-    <div class="cardHead"><span>Sign-Off / Notes</span><span>Typed acknowledgment</span></div>
+    <div class="cardHead"><span>Sign-off / notes</span><span>Typed acknowledgment</span></div>
     <div class="signGrid">
       <label class="signoffField" for="trainerSign"><span>Evaluator name</span><input id="trainerSign" placeholder="Name stored with this attempt"></label>
       <label class="signoffField" for="attemptEvaluatorId"><span>Evaluator ID</span><input id="attemptEvaluatorId" placeholder="Cadre identifier"></label>
@@ -289,10 +294,10 @@
     <textarea id="overallNotes" placeholder="Overall evaluator comments / notes"></textarea>
   </section>
   <div class="actions evalActions">
-    <button class="action primary" id="finalizeBtn">Review / Finalize</button>
-    <button class="action danger" id="voidAttemptBtn">Void In-Progress Attempt</button>
-    <button class="action" id="individualPdfBtn">Student Summary &amp; Coaching PDF</button>
-    <button class="action" id="individualCsvBtn">Full Individual CSV</button>
+    <button class="action primary" id="finalizeBtn">Review / finalize</button>
+    <button class="action danger" id="voidAttemptBtn">Void in-progress attempt</button>
+    <button class="action" id="individualPdfBtn">Student summary &amp; coaching PDF</button>
+    <button class="action" id="individualCsvBtn">Full individual CSV</button>
     <button class="action" id="attemptBackupBtn">Backup JSON</button>
   </div>
 </main>
@@ -304,28 +309,28 @@
 
 <div class="programOwnership" data-brand-footer aria-label="Program ownership and support contact"></div>
 
-<div id="brandingModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="brandingModalTitle" aria-hidden="true"><div class="sheet"><div class="sheetHead"><h2 id="brandingModalTitle">About / Ownership / Contact</h2><button data-close="brandingModal" class="ghost">Close</button></div><div id="brandingModalBody"></div></div></div>
+<div id="brandingModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="brandingModalTitle" aria-hidden="true"><div class="sheet"><div class="sheetHead"><h2 id="brandingModalTitle">About / ownership / contact</h2><button data-close="brandingModal" class="ghost">Close</button></div><div id="brandingModalBody"></div></div></div>
 
 <div id="formModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="formModalTitle" aria-hidden="true"><div class="sheet formSheet"><div class="sheetHead"><h2 id="formModalTitle"></h2><button data-close="formModal" class="ghost">Close</button></div><div id="formModalBody"></div></div></div>
-<div id="reportModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle" aria-hidden="true"><div class="sheet"><div class="sheetHead"><h2 id="reportModalTitle">Evaluation Review</h2><button data-close="reportModal" class="ghost">Close</button></div><div id="finalizationIssues" class="finalizationIssues hidden"></div><pre id="aarText"></pre><div class="actions"><button id="confirmFinalizeBtn" class="action primary">Finalize Evaluation</button><button id="copyAar" class="action">Copy Review</button></div></div></div>
+<div id="reportModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="reportModalTitle" aria-hidden="true"><div class="sheet"><div class="sheetHead"><h2 id="reportModalTitle">Evaluation review</h2><button data-close="reportModal" class="ghost">Close</button></div><div id="finalizationIssues" class="finalizationIssues hidden"></div><pre id="aarText"></pre><div class="actions"><button id="confirmFinalizeBtn" class="action primary">Finalize evaluation</button><button id="copyAar" class="action">Copy review</button></div></div></div>
 
-<script src="vendor/supabase-js-2.118.0.min.js?v=3.4.13-web.7"></script>
-<script src="supabase-config.js?v=3.4.13-web.7"></script>
-<script src="permissions.js?v=3.4.13-web.7"></script>
-<script src="cloud-auth.js?v=3.4.13-web.7"></script>
-<script src="version.js?v=3.4.13-web.7"></script>
-<script src="tiers.js?v=3.4.13-web.7"></script>
-<script src="branding.js?v=3.4.13-web.7"></script>
-<script src="installations.js?v=3.4.13-web.7"></script>
-<script src="app.js?v=3.4.13-web.7"></script>
-<script src="cloud-sync.js?v=3.4.13-web.7"></script>
-<script src="cloud-roster-sync.js?v=3.4.13-web.7"></script>
-<script src="cloud-grading-sync.js?v=3.4.13-web.7"></script>
-<script src="cloud-closure-gate.js?v=3.4.13-web.7"></script>
-<script src="admin-ui.js?v=3.4.13-web.7"></script>
-<script src="trend-analytics.js?v=3.4.13-web.7"></script>
-<script src="program-manager-dashboard.js?v=3.4.13-web.7"></script>
-<script src="majcom-manager-dashboard.js?v=3.4.13-web.7"></script>
-<script src="enterprise-dashboard.js?v=3.4.13-web.7"></script>
+<script src="vendor/supabase-js-2.118.0.min.js?v=3.4.13-web.11"></script>
+<script src="supabase-config.js?v=3.4.13-web.11"></script>
+<script src="permissions.js?v=3.4.13-web.11"></script>
+<script src="cloud-auth.js?v=3.4.13-web.11"></script>
+<script src="version.js?v=3.4.13-web.11"></script>
+<script src="tiers.js?v=3.4.13-web.11"></script>
+<script src="branding.js?v=3.4.13-web.11"></script>
+<script src="installations.js?v=3.4.13-web.11"></script>
+<script src="app.js?v=3.4.13-web.11"></script>
+<script src="cloud-sync.js?v=3.4.13-web.11"></script>
+<script src="cloud-roster-sync.js?v=3.4.13-web.11"></script>
+<script src="cloud-grading-sync.js?v=3.4.13-web.11"></script>
+<script src="cloud-closure-gate.js?v=3.4.13-web.11"></script>
+<script src="admin-ui.js?v=3.4.13-web.11"></script>
+<script src="trend-analytics.js?v=3.4.13-web.11"></script>
+<script src="program-manager-dashboard.js?v=3.4.13-web.11"></script>
+<script src="majcom-manager-dashboard.js?v=3.4.13-web.11"></script>
+<script src="enterprise-dashboard.js?v=3.4.13-web.11"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'tccc-eval-web-v3-4-13-web-7';
-const VERSION = '3.4.13-web.7';
+const CACHE_NAME = 'tccc-eval-web-v3-4-13-web-11';
+const VERSION = '3.4.13-web.11';
 const SHELL = [
   './', './index.html',
   `./styles.css?v=${VERSION}`, `./version.js?v=${VERSION}`,

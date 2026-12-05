@@ -321,14 +321,15 @@ function injectUi() {
   }
 
   if (!byId('cloudIdentityBar')) {
-    const versionLine = document.querySelector('.hero .versionLine');
-    if (versionLine) {
-      versionLine.insertAdjacentHTML('afterend', `
+    // The signed-in account bar sits directly under the app header.
+    const appHeader = document.querySelector('.appHeader');
+    if (appHeader) {
+      appHeader.insertAdjacentHTML('afterend', `
         <div id="cloudIdentityBar" class="cloudIdentityBar" aria-live="polite">
           <span id="cloudIdentityDot" class="cloudIdentityDot"></span>
           <span id="cloudIdentityText">Cloud identity checking…</span>
-          <button id="cloudChangePasswordBtn" class="ghost cloudAccountBtn" type="button" disabled>Change Password</button>
-          <button id="cloudLogoutBtn" class="ghost cloudLogoutBtn" type="button">Sign Out</button>
+          <button id="cloudChangePasswordBtn" class="ghost cloudAccountBtn" type="button" disabled>Change password</button>
+          <button id="cloudLogoutBtn" class="ghost cloudLogoutBtn" type="button">Sign out</button>
         </div>
       `);
     }
