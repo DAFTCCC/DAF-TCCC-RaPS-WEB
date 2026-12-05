@@ -140,13 +140,13 @@ function inject() {
 
   area.insertAdjacentHTML('beforeend', `
     <section id="enterpriseAdminCard" class="card managementCard enterpriseAdminCard hidden">
-      <div class="cardHead"><span>Enterprise User Administration</span><span>Role + organizational scope</span></div>
+      <div class="cardHead"><span>Enterprise user administration</span><span>Role + organizational scope</span></div>
       <p class="helper">Create username accounts with a temporary password, invite email accounts, and manage scoped access. Username accounts use administrator-assisted recovery. Temporary passwords are shown once and must be changed before accessing training data.</p>
 
       <div id="adminMessage" class="adminMessage" aria-live="polite"></div>
 
       <details class="analyticsDetails" open>
-        <summary>Create Username Login</summary>
+        <summary>Create username login</summary>
         <div class="adminFormGrid">
           <label><span>Username</span><input id="adminManagedUsername" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" placeholder="first.last"></label>
           <label><span>Display name</span><input id="adminManagedName" type="text" autocomplete="off" maxlength="120" placeholder="Name"></label>
@@ -156,14 +156,14 @@ function inject() {
           </select></label>
           <label id="adminManagedScopeWrap"><span id="adminManagedScopeLabel">Installation</span><select id="adminManagedScope"></select></label>
         </div>
-        <div class="adminActions"><button id="adminManagedCreateBtn" class="action primary" type="button">Create User &amp; Temporary Password</button></div>
+        <div class="adminActions"><button id="adminManagedCreateBtn" class="action primary" type="button">Create user &amp; temporary password</button></div>
         <p class="helper">Use 3–32 letters, numbers, periods, underscores, or hyphens. Usernames are case-insensitive. Give the generated password privately to the intended person; it expires after 24 hours.</p>
       </details>
 
       <details class="analyticsDetails">
-        <summary>Username Account Recovery</summary>
+        <summary>Username account recovery</summary>
         <div class="adminFormGrid"><label><span>Username account</span><select id="adminManagedUser"></select></label></div>
-        <div class="adminActions"><button id="adminManagedResetBtn" class="action" type="button">Issue New Temporary Password</button></div>
+        <div class="adminActions"><button id="adminManagedResetBtn" class="action" type="button">Issue new temporary password</button></div>
         <p id="adminManagedStatus" class="helper" aria-live="polite"></p>
         <p class="helper">Verify the person's identity before issuing a replacement. Resetting access invalidates earlier server sessions and requires a new password. You cannot reset your own account here.</p>
       </details>
@@ -177,7 +177,7 @@ function inject() {
       </details>
 
       <details class="analyticsDetails">
-        <summary>Invite New User Manually</summary>
+        <summary>Invite new user manually</summary>
         <div class="adminFormGrid">
           <label><span>Email</span><input id="adminInviteEmail" type="email" autocomplete="off" maxlength="254" placeholder="user@example.mil"></label>
           <label><span>Display name</span><input id="adminInviteName" type="text" autocomplete="off" maxlength="120" placeholder="Name"></label>
@@ -192,13 +192,13 @@ function inject() {
           <label id="adminInviteScopeWrap"><span id="adminInviteScopeLabel">Base</span><select id="adminInviteScope"></select></label>
         </div>
         <div class="adminActions">
-          <button id="adminInviteBtn" class="action primary" type="button">Send Invite + Assign Access</button>
+          <button id="adminInviteBtn" class="action primary" type="button">Send invite + assign access</button>
         </div>
         <p class="helper">New users receive a secure email link to create their own password. For an existing account, assign access below, then select Send Setup / Reset Email in Current Users &amp; Access. Check the recipient's spam folder if needed. Account emails require the authentication mail service to be configured.</p>
       </details>
 
       <details class="analyticsDetails">
-        <summary>Assign Access to Existing Account</summary>
+        <summary>Assign access to existing account</summary>
         <div class="adminFormGrid">
           <label><span>User</span><select id="adminExistingUser"></select></label>
           <label><span>Role</span>
@@ -212,12 +212,12 @@ function inject() {
           <label id="adminExistingScopeWrap"><span id="adminExistingScopeLabel">Base</span><select id="adminExistingScope"></select></label>
         </div>
         <div class="adminActions">
-          <button id="adminAssignBtn" class="action" type="button">Assign Access</button>
+          <button id="adminAssignBtn" class="action" type="button">Assign access</button>
         </div>
       </details>
 
       <details class="analyticsDetails" open>
-        <summary>Current Users &amp; Access</summary>
+        <summary>Current users &amp; access</summary>
         <div class="adminToolbar">
           <button id="adminRefreshBtn" class="ghost small" type="button">Refresh</button>
           <span id="adminUserCount"></span>
@@ -231,7 +231,7 @@ function inject() {
       <label><span>Username</span><input id="adminTemporaryUsername" type="text" readonly autocomplete="off"></label>
       <label><span>Temporary password</span><input id="adminTemporaryPassword" type="text" readonly autocomplete="off" spellcheck="false"></label>
       <p id="adminTemporaryExpiry"></p><p id="adminTemporaryCopyStatus" aria-live="polite"></p>
-      <div class="adminActions"><button id="adminTemporaryCopyBtn" class="action" type="button">Copy Credentials</button><button id="adminTemporaryCloseBtn" class="ghost" type="button">Done</button></div>
+      <div class="adminActions"><button id="adminTemporaryCopyBtn" class="action" type="button">Copy credentials</button><button id="adminTemporaryCloseBtn" class="ghost" type="button">Done</button></div>
     </dialog>
   `);
 
@@ -445,10 +445,10 @@ function renderTable() {
               <td><span class="statusPill ${activeNow(m) ? 'pass' : 'trash'}">${activeNow(m) ? 'ACTIVE' : 'INACTIVE'}</span></td>
               <td>${activeNow(m)
                 ? `<div class="adminRowActions"><button class="ghost small danger" data-admin-deactivate="${esc(m.id)}" ${selfEnterprise ? 'disabled title="You cannot deactivate your own active Enterprise Admin membership here."' : ''}>Deactivate</button>
-                    ${showSetup ? `<button class="ghost small" type="button" data-admin-setup-user="${esc(m.user_id)}">Send Setup / Reset Email</button>` : ''}</div>`
+                    ${showSetup ? `<button class="ghost small" type="button" data-admin-setup-user="${esc(m.user_id)}">Send setup / reset email</button>` : ''}</div>`
                 : `<div class="adminRowActions">
                     <button class="ghost small" data-admin-reactivate="${esc(m.id)}">Reactivate</button>
-                    ${showDelete ? `<button class="ghost small danger" data-admin-delete-user="${esc(m.user_id)}" data-admin-delete-label="${esc(p.display_name || p.email || m.user_id)}">Delete Account</button>` : ''}
+                    ${showDelete ? `<button class="ghost small danger" data-admin-delete-user="${esc(m.user_id)}" data-admin-delete-label="${esc(p.display_name || p.email || m.user_id)}">Delete account</button>` : ''}
                    </div>`}</td>
             </tr>`;
           }).join('')}
@@ -797,7 +797,7 @@ async function sendSetupEmail(userId, button) {
     });
     if (error) throw error;
     requireAccountEmailResult(data);
-    message(`Supabase accepted the setup/reset email for ${data.user.email || label}. Ask the recipient to check their inbox and spam folder and open the newest link.`, 'success');
+    message(`The server accepted the setup/reset email for ${data.user.email || label}. Ask the recipient to check their inbox and spam folder and open the newest link.`, 'success');
   } catch (error) {
     if (!access.current()) return;
     message(`Setup/reset email failed: ${await edgeFunctionError(error)}`, 'error');
@@ -928,7 +928,7 @@ async function approveAccessRequest(id, button) {
     await loadAdminData();
     if (!access.current()) return;
     message(
-      `Approved ${request.email}. Supabase accepted the ${existingProfile ? 'setup/reset' : 'invitation'} email and ${roleLabel} access is assigned for ${scope}. Ask the recipient to open the newest email link.`,
+      `Approved ${request.email}. The server accepted the ${existingProfile ? 'setup/reset' : 'invitation'} email and ${roleLabel} access is assigned for ${scope}. Ask the recipient to open the newest email link.`,
       'success'
     );
 
@@ -1021,7 +1021,7 @@ async function inviteUser() {
   const button = $('adminInviteBtn');
   pendingAdminActions.add('invite');
   button.disabled = true;
-  message('Sending Supabase invitation…', 'working');
+  message('Sending invitation…', 'working');
 
   try {
     await access.ready();
@@ -1033,7 +1033,7 @@ async function inviteUser() {
     $('adminInviteName').value = '';
     await loadAdminData();
     if (!access.current()) return;
-    message(`Supabase accepted the invitation for ${email} and RaPS access is assigned. The recipient can open the newest email link to choose a password. Check the inbox and spam folder.${data.warning ? ` ${data.warning}` : ''}`, 'success');
+    message(`The server accepted the invitation for ${email} and RaPS access is assigned. The recipient can open the newest email link to choose a password. Check the inbox and spam folder.${data.warning ? ` ${data.warning}` : ''}`, 'success');
   } catch (error) {
     if (!access.current()) return;
     const detail = await edgeFunctionError(error);
@@ -1094,7 +1094,7 @@ async function deactivateMembership(id) {
     message('You cannot deactivate your own active Enterprise Admin membership here.', 'error');
     return;
   }
-  if (!confirm('Deactivate this RaPS membership? The account will remain in Supabase, but this role/scope will no longer authorize access.')) return;
+  if (!confirm('Deactivate this RaPS membership? The account will stay on the server, but this role and scope will no longer authorize access.')) return;
 
   const client = access.client;
   message('Deactivating membership…', 'working');
@@ -1143,7 +1143,7 @@ async function deleteAccount(userId, label) {
   }
 
   const confirmation = prompt(
-    `Permanently delete ${label}?\n\nOnly unused accounts with no RaPS operational history can be deleted. This removes the Supabase login and cannot be undone.\n\nType DELETE to continue.`
+    `Permanently delete ${label}?\n\nOnly unused accounts with no RaPS operational history can be deleted. This removes the login and cannot be undone.\n\nType DELETE to continue.`
   );
   if (confirmation !== 'DELETE') {
     if (confirmation !== null) message('Account deletion cancelled. Type DELETE exactly to confirm.', 'error');

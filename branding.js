@@ -82,8 +82,8 @@
         <div>${officeBits.length ? esc(officeBits.join(' · ')) : 'Program office information pending'}</div>
         <div>${contactBits.length ? contactBits.join(' · ') : 'Support contact pending'}</div>
         <div class="brandFooterActions">
-          <button type="button" class="brandAboutLink" data-open-branding>About / Ownership / Contact</button>
-          <button type="button" class="brandAboutLink" data-open-safeguards>Safety / Data Use</button>
+          <button type="button" class="brandAboutLink" data-open-branding>About / ownership / contact</button>
+          <button type="button" class="brandAboutLink" data-open-safeguards>Safety / data use</button>
         </div>`;
     });
 

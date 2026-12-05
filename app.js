@@ -501,6 +501,42 @@ function canEditCurrentEvaluation(){
 // Installed Android app (Capacitor): files are bundled in the APK and its
 // storage is app data that the browser never evicts.
 function isNativeApp(){const cap=window.Capacitor;return !!(cap&&(cap.isNativePlatform?.()||cap.getPlatform?.()==='android'));}
+// Line icons (paths from Lucide, ISC license). One size and stroke everywhere.
+const ICONS={
+  plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>'
+};
+function icon(name){return `<svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]||''}</svg>`;}
+function hydrateIcons(root=document){root.querySelectorAll('span.icon[data-icon]').forEach(el=>{el.outerHTML=icon(el.dataset.icon);});}
+// Status words are stored in capitals; people read them in sentence case.
+// Grading vocabulary and acronyms keep their capitals.
+const STATUS_KEEP=new Set(['A1','A2','PASS','FAIL','NT','TCCC','MAJCOM','CSV','PDF','ID','TTA','CUF','TFC']);
+function statusText(value){
+  let first=true;
+  return String(value||'').split(/(\s+|·|\/)/).map(w=>{
+    if(!/[A-Za-z]/.test(w))return w;
+    const out=STATUS_KEEP.has(w)?w:first?w.charAt(0).toUpperCase()+w.slice(1).toLowerCase():w.toLowerCase();
+    first=false;return out;
+  }).join('');
+}
+const COURSE_TYPES=[['initial','Initial qualification'],['sustainment','Sustainment / refresher'],['remediation','Remediation'],['calibration','Instructor / evaluator calibration'],['other','Other']];
+const SCENARIO_DIFFICULTIES=[['foundational','Foundational'],['standard','Standard'],['advanced','Advanced / high workload']];
+const optionLabel=(list,value)=>(list.find(([v])=>v===value)||[])[1]||String(value||'').replace(/-/g,' ');
+// Phase titles arrive in capitals from the curriculum. Show them in sentence
+// case, keep acronyms, and drop a leading copy of the phase code.
+const TITLE_KEEP=new Set(['ASM','CUF','TFC','DAF','IED','IED-HEADS','MARCH','MACE','CPR','TCCC','CLS','CMC','CPP','H','H2','TQ','IV','IO','TXA','DD','MIST','PAWS']);
+function readableTitle(code,title){
+  let t=String(title||'').replace(new RegExp(`^${String(code||'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}\\s+—\\s+`),'');
+  if(t!==t.toUpperCase())return t;
+  let first=true;
+  return t.replace(/\(([^)]*)\)|[A-Za-z][A-Za-z0-9-]*/g,(w,paren)=>{
+    if(paren!==undefined)return w;
+    const out=TITLE_KEEP.has(w)||/\d/.test(w)?w:first?w.charAt(0)+w.slice(1).toLowerCase():w.toLowerCase();
+    first=false;return out;
+  });
+}
 // Calendar date on this device (a class dated in the evening must not roll to
 // the next UTC day).
 function localDateKey(d=new Date()){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
@@ -639,7 +675,7 @@ function renderActiveEvaluationLockBanner(){
   const lock=findActiveEvaluationLock();
   if(!lock){el.classList.add('hidden');el.innerHTML='';return;}
   el.classList.remove('hidden');
-  el.innerHTML=`<div><b>EVALUATION LOCK ACTIVE</b><span>${esc(activeEvaluationLockText(lock))}. Finalize or Void this attempt before opening any other evaluation.</span></div><button id="resumeActiveEvaluationBtn" class="action compact primary" type="button">Resume Current Evaluation</button>`;
+  el.innerHTML=`<div><b>Evaluation lock active</b><span>${esc(activeEvaluationLockText(lock))}. Finalize or Void this attempt before opening any other evaluation.</span></div><button id="resumeActiveEvaluationBtn" class="action compact primary" type="button">Resume current evaluation</button>`;
   const b=$('resumeActiveEvaluationBtn');if(b)b.onclick=()=>resumeActiveEvaluation(lock);
 }
 function renderRosterNotice(c){
@@ -647,7 +683,7 @@ function renderRosterNotice(c){
   const notice=c?.rosterNotice;
   if(!notice?.message){el.classList.add('hidden');el.innerHTML='';return;}
   el.classList.remove('hidden');
-  el.innerHTML=`<div><b>ROSTER UPDATE</b><span>${esc(notice.message)}</span></div><button id="dismissRosterNoticeBtn" class="action compact" type="button">Dismiss</button>`;
+  el.innerHTML=`<div><b>Roster update</b><span>${esc(notice.message)}</span></div><button id="dismissRosterNoticeBtn" class="action compact" type="button">Dismiss</button>`;
   const b=$('dismissRosterNoticeBtn');
   if(b)b.onclick=()=>{const current=db.classes.find(x=>x.id===c.id);if(current){delete current.rosterNotice;writeDbSnapshot(db);}renderRosterNotice(current);};
 }
@@ -805,9 +841,9 @@ function setHomeArea(area){
 }
 function cloudSyncBadge(c){
   const s=c?.cloudSync||{};
-  if(!s.enabled)return '<span class="syncBadge local">LOCAL</span>';
+  if(!s.enabled)return '<span class="syncBadge local">Local only</span>';
   const status=String(s.status||'pending').toLowerCase();
-  const label=status==='synced'?'SYNCED':status==='syncing'?'SYNCING':status==='offline'?'OFFLINE':status==='conflict'?'CONFLICT':status==='error'?'SYNC ERROR':'PENDING';
+  const label=status==='synced'?'Synced':status==='syncing'?'Syncing':status==='offline'?'Offline':status==='conflict'?'Conflict':status==='error'?'Sync error':'Pending';
   return `<span class="syncBadge ${esc(status)}" title="${esc(s.error||'')}">${label}</span>`;
 }
 function hasEnterpriseAccess(){return window.RAPS_PERMISSIONS?.hasRole('enterprise_admin')===true;}
@@ -906,8 +942,8 @@ function archiveDate(value){if(!value)return '—';const d=new Date(value);retur
 function archiveIntegrityShort(value){return value?String(value).slice(0,12)+'…':'—';}
 function homeClassRow(c,manage=false){
   const st=classStats(c),t=c.tierSnapshot||TIERS[c.tierId],life=lifecycleStatus(c).toLowerCase(),loc=c.homeInstallationName||c.location||'Location not set',cmd=c.majcom?commandName(c.majcom):'MAJCOM not set';
-  const remove=manage&&hasEnterpriseAccess()?`<button class="ghost small" data-remove-local-class="${esc(c.id)}" title="Remove this browser copy after all class, roster, and grading changes have synchronized. Shared records stay on the server.">Remove Local Copy</button>`:'';
-  return `<div class="classRow"><div><div class="rowTitle">${esc(c.name||'Untitled Class')} <span class="statusPill ${life}">${life.toUpperCase()}</span> ${cloudSyncBadge(c)}</div><div class="rowSub">${esc(cmd)} · ${esc(loc)} · Tier ${c.tierId} ${esc(t.shortName)}<br>${esc(c.roster||'No roster #')} · ${esc(c.scenario||'Scenario not named')} · ${st.completed}/${st.total} finalized · ${st.qualified} qualified${c.closedAt?` · Closed ${new Date(c.closedAt).toLocaleDateString()}`:''}</div></div><div class="rowActions"><button class="action compact" data-open-class="${esc(c.id)}">${isClassClosed(c)?'View':'Open'}</button>${remove}</div></div>`;
+  const remove=manage&&hasEnterpriseAccess()?`<button class="ghost small" data-remove-local-class="${esc(c.id)}" title="Remove this browser copy after all class, roster, and grading changes have synchronized. Shared records stay on the server.">Remove local copy</button>`:'';
+  return `<div class="classRow"><div><div class="rowTitle">${esc(c.name||'Untitled Class')} <span class="statusPill ${life}">${statusText(life)}</span> ${cloudSyncBadge(c)}</div><div class="rowSub">${esc(cmd)} · ${esc(loc)} · Tier ${c.tierId} ${esc(t.shortName)}<br>${esc(c.roster||'No roster #')} · ${esc(c.scenario||'Scenario not named')} · ${st.completed}/${st.total} finalized · ${st.qualified} qualified${c.closedAt?` · Closed ${new Date(c.closedAt).toLocaleDateString()}`:''}</div></div><div class="rowActions"><button class="action compact" data-open-class="${esc(c.id)}">${isClassClosed(c)?'View':'Open'}</button>${remove}</div></div>`;
 }
 function unverifiedLocalClasses(){return db.classes.filter(c=>!c.cloudSync?.createdBy&&!c.created_by&&!c.localCreatedByUserId);}
 function renderLocalRecoveryNotice(){
@@ -916,7 +952,7 @@ function renderLocalRecoveryNotice(){
     const list=$(target);if(!list)continue;
     let notice=$(id);if(!notice){notice=document.createElement('div');notice.id=id;notice.className='helper localRecoveryNotice';notice.setAttribute('role','status');list.before(notice);}
     notice.classList.toggle('hidden',!active||!count);
-    notice.innerHTML=active&&count?`<b>${count} local class${count===1?' needs':'es need'} ownership verification.</b> Reconnect and use Sync Classes to verify server ownership. Unsynced records remain on this device. An Enterprise Administrator can review or export a recovery backup.${hasEnterpriseAccess()?' <button class="ghost small" data-export-local-recovery>Export Recovery Backup</button>':''}`:'';
+    notice.innerHTML=active&&count?`<b>${count} local class${count===1?' needs':'es need'} ownership verification.</b> Reconnect and use Sync Classes to verify server ownership. Unsynced records remain on this device. An Enterprise Administrator can review or export a recovery backup.${hasEnterpriseAccess()?' <button class="ghost small" data-export-local-recovery>Export recovery backup</button>':''}`:'';
   }
   document.querySelectorAll('[data-export-local-recovery]').forEach(button=>button.onclick=async()=>{
     if(!hasEnterpriseAccess())return;
@@ -931,7 +967,7 @@ function renderExcludedLocalCopies(){
   let panel=$('excludedLocalCopies');if(!panel){panel=document.createElement('div');panel.id='excludedLocalCopies';list.after(panel);}
   const active=(window.RAPS_PERMISSIONS?.activeMemberships()||[]).length>0,ids=active?getExcludedLocalClassIds():[];
   panel.classList.toggle('hidden',!ids.length);
-  panel.innerHTML=ids.length?`<p class="helper">${ids.length} shared class cop${ids.length===1?'y is':'ies are'} removed from this browser. Automatic sync keeps them removed. Loading a copy checks your current server permissions.</p>${ids.map(id=>`<div class="classRow"><div class="rowSub">Class ${esc(id)}</div><div class="rowActions"><button class="action compact" data-reload-local-class="${esc(id)}">Load Local Copy</button></div></div>`).join('')}`:'';
+  panel.innerHTML=ids.length?`<p class="helper">${ids.length} shared class cop${ids.length===1?'y is':'ies are'} removed from this browser. Automatic sync keeps them removed. Loading a copy checks your current server permissions.</p>${ids.map(id=>`<div class="classRow"><div class="rowSub">Class ${esc(id)}</div><div class="rowActions"><button class="action compact" data-reload-local-class="${esc(id)}">Load local copy</button></div></div>`).join('')}`:'';
   panel.querySelectorAll('[data-reload-local-class]').forEach(button=>button.onclick=async()=>{
     const permissions=window.RAPS_PERMISSIONS,token=permissions?.snapshot?.(),id=button.dataset.reloadLocalClass;
     if(!permissions?.isCurrent(token)){alert('Reconnect and sign in with an active training role to load this class.');return;}
@@ -962,7 +998,7 @@ function renderHome(){
   if($('importBackupBtn'))$('importBackupBtn').disabled=!canCreate;
   $('trashCard').classList.toggle('hidden',!enterprise||trash.length===0);
   $('trashCount').textContent=enterprise?`${trash.length}`:'0';
-  $('trashList').innerHTML=enterprise?trash.map(c=>`<div class="classRow"><div><div class="rowTitle">${esc(c.name)} <span class="statusPill trash">TRASH</span> ${cloudSyncBadge(c)}</div><div class="rowSub">Removed ${new Date(c.deletedAt).toLocaleString()}${c.cloudSync?.error?`<br>${esc(c.cloudSync.error)}`:''}</div></div><div class="rowActions"><button class="action compact" data-restore-class="${c.id}">Restore across devices</button><button class="ghost small danger" data-purge-class="${c.id}">Remove Local Copy</button></div></div>`).join(''):'';
+  $('trashList').innerHTML=enterprise?trash.map(c=>`<div class="classRow"><div><div class="rowTitle">${esc(c.name)} <span class="statusPill trash">Trash</span> ${cloudSyncBadge(c)}</div><div class="rowSub">Removed ${new Date(c.deletedAt).toLocaleString()}${c.cloudSync?.error?`<br>${esc(c.cloudSync.error)}`:''}</div></div><div class="rowActions"><button class="action compact" data-restore-class="${c.id}">Restore across devices</button><button class="ghost small danger" data-purge-class="${c.id}">Remove local copy</button></div></div>`).join(''):'';
   document.querySelectorAll('[data-open-class]').forEach(b=>b.onclick=()=>openClass(b.dataset.openClass));
   if(enterprise){
     document.querySelectorAll('[data-restore-class]').forEach(b=>b.onclick=()=>restoreDeletedClass(b.dataset.restoreClass));
@@ -1094,9 +1130,9 @@ function assignStudentsForm(){
   const rows=(c.students||[]).map(s=>`<label class="assignRow"><span>${esc(s.rank?`${s.rank} `:'')}${esc(s.name)}</span><select data-assign-student="${esc(s.id)}">${options(studentGroupOf(c,s))}</select></label>`).join('');
   $('formModalBody').innerHTML=`<p class="helper">Enter instructor names (or lanes), separated by commas, then split the roster evenly or adjust each student. Assignments sync to every phone with this class. Instructors can still grade anyone; RaPS only warns.</p>
     <div class="formGrid"><label class="full"><span>Instructors / groups</span><input id="assignLabels" value="${esc(labels.join(', '))}" placeholder="SSgt Alpha, TSgt Bravo, MSgt Charlie"></label></div>
-    <div class="formActions"><button id="assignSplitBtn" class="action" type="button">Split Evenly</button><button id="assignApplyLabelsBtn" class="ghost small" type="button">Update Choices</button></div>
+    <div class="formActions"><button id="assignSplitBtn" class="action" type="button">Split evenly</button><button id="assignApplyLabelsBtn" class="ghost small" type="button">Update choices</button></div>
     <div id="assignRows" class="assignRows">${rows||'<p class="helper">Add students first.</p>'}</div>
-    <div class="formActions"><button id="assignSaveBtn" class="action primary" type="button">Save Assignments</button><button id="assignClearBtn" class="ghost small danger" type="button">Clear All</button></div>`;
+    <div class="formActions"><button id="assignSaveBtn" class="action primary" type="button">Save assignments</button><button id="assignClearBtn" class="ghost small danger" type="button">Clear all</button></div>`;
   const parsed=()=>[...new Set($('assignLabels').value.split(',').map(x=>x.trim().slice(0,60)).filter(Boolean))];
   const refreshChoices=map=>{
     const next=parsed();
@@ -1252,7 +1288,7 @@ function renderManagementDashboard(){
   const a=aggregateManagement(scope),maj=managementGroupRows(scope,'majcom'),inst=managementGroupRows(scope,'installation');
   const labels=[];if(managementFilters.majcom)labels.push(commandName(managementFilters.majcom));if(selectedInst)labels.push(selectedInst.startsWith('CUSTOM:')?selectedInst.slice(7):(installationById(selectedInst)?.name||selectedInst));if(managementFilters.tierId)labels.push(`Tier ${managementFilters.tierId}`);if(managementFilters.courseType)labels.push(managementFilters.courseType.replace(/-/g,' '));$('managementScopeLabel').textContent=labels.length?labels.join(' · '):'All local classes';
   $('managementKpis').innerHTML=[['Classes',a.classes,'In current scope'],['Students',a.students,'Rostered locally'],['First-pass',fmtRate(a.a1Rate),`${a.a1Pass}/${a.a1Final||0} finalized A1`],['Final pass',fmtRate(a.finalRate),`${a.finalPass}/${a.finalized||0} final`],['Remediation',fmtRate(a.remediationRate),`${a.remediationEligible} required A2`],['Remediation success',fmtRate(a.remediationSuccess),`${a.remediationPass}/${a.remediationFinal||0}`],['Critical failure',fmtRate(a.criticalRate),`${a.criticalStudents} A1 students`],['Contributor classified',fmtRate(a.rcaRate),`${a.classifiedFailObs}/${a.failObs||0} failed observations`]].map(([k,v,h])=>`<div class="analyticsKpi"><small>${esc(k)}</small><strong>${esc(v)}</strong><span>${esc(h)}</span></div>`).join('');
-  $('managementMajcomTable').innerHTML=maj.length?`<h3>MAJCOM / Command</h3><div class="analyticsTableWrap"><table class="analyticsTable"><thead><tr><th>MAJCOM</th><th>Bases</th><th>Classes</th><th>Students</th><th>First pass</th><th>Final pass</th><th>Critical</th><th>Contributor</th></tr></thead><tbody>${maj.map(g=>`<tr><td><b>${esc(g.label)}</b></td><td>${g.bases.size}</td><td>${g.a.classes}</td><td>${g.a.students}</td><td>${fmtRate(g.a.a1Rate)}</td><td>${fmtRate(g.a.finalRate)}</td><td>${fmtRate(g.a.criticalRate)}</td><td>${fmtRate(g.a.rcaRate)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="analyticsEmpty">No classes in this scope.</div>';
+  $('managementMajcomTable').innerHTML=maj.length?`<h3>MAJCOM / command</h3><div class="analyticsTableWrap"><table class="analyticsTable"><thead><tr><th>MAJCOM</th><th>Bases</th><th>Classes</th><th>Students</th><th>First pass</th><th>Final pass</th><th>Critical</th><th>Contributor</th></tr></thead><tbody>${maj.map(g=>`<tr><td><b>${esc(g.label)}</b></td><td>${g.bases.size}</td><td>${g.a.classes}</td><td>${g.a.students}</td><td>${fmtRate(g.a.a1Rate)}</td><td>${fmtRate(g.a.finalRate)}</td><td>${fmtRate(g.a.criticalRate)}</td><td>${fmtRate(g.a.rcaRate)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="analyticsEmpty">No classes in this scope.</div>';
   $('managementInstallationTable').innerHTML=inst.length?`<h3>Home installation</h3><div class="analyticsTableWrap"><table class="analyticsTable"><thead><tr><th>Installation</th><th>Supported command</th><th>Classes</th><th>Students</th><th>First pass</th><th>Final pass</th><th>Remed success</th><th>Critical</th><th>Top contributor</th></tr></thead><tbody>${inst.map(g=>`<tr><td><b>${esc(g.label)}</b></td><td>${esc(g.sub)}</td><td>${g.a.classes}</td><td>${g.a.students}</td><td>${fmtRate(g.a.a1Rate)}</td><td>${fmtRate(g.a.finalRate)}</td><td>${fmtRate(g.a.remediationSuccess)}</td><td>${fmtRate(g.a.criticalRate)}</td><td>${esc(g.a.rootRows[0]?.label||'—')}</td></tr>`).join('')}</tbody></table></div>`:'';
   $('managementRootCauses').innerHTML=a.rootRows.length?`<div class="classificationRate">Contributor classified: <b>${fmtRate(a.rcaRate)}</b> (${a.classifiedFailObs}/${a.failObs})</div>${a.rootRows.slice(0,8).map(r=>`<div class="rootCauseRow"><div><span>${esc(r.label)}</span><b>${r.count}</b></div><div class="rootCauseBar"><i style="width:${Math.max(3,Math.round(r.pct*100))}%"></i></div></div>`).join('')}`:'<div class="analyticsEmpty">No observed performance-contributor classifications in this scope.</div>';
   $('managementGapTable').innerHTML=a.gapRows.length?`<div class="analyticsTableWrap"><table class="analyticsTable"><thead><tr><th>Tier / criterion</th><th>Tested</th><th>Pass when tested</th><th>Fail when tested</th><th>NT</th></tr></thead><tbody>${a.gapRows.slice(0,10).map(g=>`<tr><td><b>T${esc(g.tierId)} · ${esc(g.itemId)}</b>${g.critical?' <span class="crit tiny">CRITICAL</span>':''}<div>${esc(g.text)}</div></td><td>${fmtRate(g.coverage)} <small>(${g.tested}/${g.total})</small></td><td>${fmtRate(g.passRate)}</td><td class="${g.failRate>=.25?'bad':g.failRate>=.1?'warnText':''}">${fmtRate(g.failRate)}</td><td>${fmtRate(g.ntRate)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="analyticsEmpty">No failed finalized Attempt 1 criteria in this scope.</div>';
@@ -1269,18 +1305,18 @@ async function renderClosedArchiveStatus(c){
   panel.classList.remove('hidden');
   if(!hasEnterpriseAccess()||!canAccessClass('readClass',c)){
     panel.dataset.state='retained';
-    panel.innerHTML='<b>SERVER RETENTION ENABLED</b><span>Closed classes are automatically archived as CSV on the RaPS NUC in monthly folders. Archive deletion is restricted to Enterprise Administrator access.</span>';
+    panel.innerHTML='<b>Server retention enabled</b><span>Closed classes are automatically archived as CSV on the RaPS NUC in monthly folders. Archive deletion is restricted to Enterprise Administrator access.</span>';
     return;
   }
   if(deleteBtn){deleteBtn.classList.remove('hidden');deleteBtn.textContent='Request Archive Deletion';deleteBtn.disabled=true;}
   const cloud=window.RAPS_CLOUD,client=currentCloudClient();
   if(!cloud?.connected||!client){
     panel.dataset.state='offline';
-    panel.innerHTML='<b>ARCHIVE STATUS UNAVAILABLE OFFLINE</b><span>The closed class remains locked. Reconnect to verify the NUC archive or request deletion.</span>';
+    panel.innerHTML='<b>ARCHIVE Status unavailable offline</b><span>The closed class remains locked. Reconnect to verify the NUC archive or request deletion.</span>';
     return;
   }
   panel.dataset.state='checking';
-  panel.innerHTML='<b>CHECKING SERVER ARCHIVE</b><span>Verifying closed-class retention on the RaPS NUC…</span>';
+  panel.innerHTML='<b>Checking server archive</b><span>Verifying closed-class retention on the RaPS NUC…</span>';
   const context=classPermissionContext(c,'deleteClass');
   let result;
   try{result=await client.from('closed_class_archives')
@@ -1290,17 +1326,17 @@ async function renderClosedArchiveStatus(c){
     context.check();
   }catch(error){
     if(!window.RAPS_PERMISSIONS?.isCurrent(context.token)||currentClassId!==c.id)return;
-    panel.dataset.state='error';panel.innerHTML=`<b>ARCHIVE STATUS ERROR</b><span>${esc(error.message||error)}</span>`;return;
+    panel.dataset.state='error';panel.innerHTML=`<b>Archive status error</b><span>${esc(error.message||error)}</span>`;return;
   }
   const {data,error}=result;
   if(error){
     panel.dataset.state='error';
-    panel.innerHTML=`<b>ARCHIVE STATUS ERROR</b><span>${esc(error.message||String(error))}</span>`;
+    panel.innerHTML=`<b>Archive status error</b><span>${esc(error.message||String(error))}</span>`;
     return;
   }
   if(!data){
     panel.dataset.state='pending';
-    panel.innerHTML='<b>ARCHIVE PENDING</b><span>The class is closed. The server archive record will appear after cloud grading sync completes and the archive worker validates the class.</span>';
+    panel.innerHTML='<b>Archive pending</b><span>The class is closed. The server archive record will appear after cloud grading sync completes and the archive worker validates the class.</span>';
     return;
   }
   const status=String(data.archive_status||'pending');
@@ -1313,7 +1349,7 @@ async function renderClosedArchiveStatus(c){
   if(status==='archived'){
     panel.innerHTML=`<b>SERVER ARCHIVE: ARCHIVED</b><span>Archived ${esc(archiveDate(data.archived_at))} · ${Number(data.size_bytes||0).toLocaleString()} bytes · SHA-256 ${esc(archiveIntegrityShort(data.sha256))}</span>`;
   }else if(status==='deletion_requested'){
-    panel.innerHTML=`<b>SERVER ARCHIVE: DELETION REQUESTED</b><span>Requested ${esc(archiveDate(data.deletion_requested_at))}${data.deletion_reason?` · Reason: ${esc(data.deletion_reason)}`:''}. The archive worker will perform and audit the filesystem deletion.</span>`;
+    panel.innerHTML=`<b>SERVER ARCHIVE: Deletion requested</b><span>Requested ${esc(archiveDate(data.deletion_requested_at))}${data.deletion_reason?` · Reason: ${esc(data.deletion_reason)}`:''}. The archive worker will perform and audit the filesystem deletion.</span>`;
   }else if(status==='deleted'){
     panel.innerHTML=`<b>SERVER ARCHIVE: DELETED</b><span>Deleted ${esc(archiveDate(data.deleted_at))}. The deletion request and worker action remain in the audit log.</span>`;
   }else if(status==='error'){
@@ -1353,14 +1389,14 @@ function renderClass(){
   const closed=isClassClosed(c),life=lifecycleStatus(c);
   $('classTitle').textContent=c.name||'TCCC Class';
   $('classSub').textContent=`Tier ${c.tierId} — ${t.name} · ${t.source}`;
-  $('classState').textContent=life;$('classState').className=`statusPill ${life.toLowerCase()}`;
+  $('classState').textContent=statusText(life);$('classState').className=`statusPill ${life.toLowerCase()}`;
   ensureLocationFields(c);const home=installationById(c.homeInstallationId);
   const rosterCloud=c.cloudRosterSync||{};const rosterCloudLabel=!c.cloudSync?.enabled?'Local only':rosterCloud.status==='synced'?'Synced':rosterCloud.status==='error'?'Sync error':rosterCloud.status==='offline'?'Offline':rosterCloud.status==='pending'?'Pending':rosterCloud.status==='conflict'?'Blocked by class conflict':'Not synced';
   const classCloud=c.cloudSync||{};const classCloudLabel=!classCloud.enabled?'Local only':classCloud.status==='synced'?'Synced':classCloud.status==='syncing'?'Syncing':classCloud.status==='conflict'?'CONFLICT':classCloud.status==='error'?'Sync error':classCloud.status==='offline'?'Offline':classCloud.status==='pending'?'Pending':'Not synced';
-  $('classMeta').innerHTML=[['Roster',c.roster||'—'],['Class cloud',classCloudLabel],['Roster cloud',rosterCloudLabel],['Course type',String(c.courseType||'initial').replace(/-/g,' ')],['Supported MAJCOM',c.majcom?commandName(c.majcom):'—'],['Home installation',c.homeInstallationName||'—'],['Host command',home?.hostCommand?commandName(home.hostCommand):'—'],['Unit / organization',c.unit||'—'],['Training location',c.trainingLocationName||'—'],['Site code',c.siteCode||'—'],['Exercise / event',c.exercise||'—'],['Scenario',`${c.scenario||'—'} · v${c.scenarioVersion||'1'}`],['Scenario difficulty',String(c.scenarioDifficulty||'standard').replace(/-/g,' ')],['Scenario profile',c.scenarioProfile||'—'],['Date',c.date||'—'],['Lead Evaluator',c.leadEvaluator||'—'],['Evaluator ID',c.evaluatorId||'—'],['Curriculum ID',c.curriculumId||`TCCC-TIER${c.tierId}`],['Content',c.contentVersion||t.source],['Status',life],['Closed',c.closedAt?`${new Date(c.closedAt).toLocaleString()}${c.closedBy?` · ${c.closedBy}`:''}`:'—']].map(([a,b])=>`<div class="metaCell"><small>${esc(a)}</small><b>${esc(b)}</b></div>`).join('');
+  $('classMeta').innerHTML=[['Roster',c.roster||'—'],['Class cloud',classCloudLabel],['Roster cloud',rosterCloudLabel],['Course type',optionLabel(COURSE_TYPES,c.courseType||'initial')],['Supported MAJCOM',c.majcom?commandName(c.majcom):'—'],['Home installation',c.homeInstallationName||'—'],['Host command',home?.hostCommand?commandName(home.hostCommand):'—'],['Unit / organization',c.unit||'—'],['Training location',c.trainingLocationName||'—'],['Site code',c.siteCode||'—'],['Exercise / event',c.exercise||'—'],['Scenario',`${c.scenario||'—'} · v${c.scenarioVersion||'1'}`],['Scenario difficulty',optionLabel(SCENARIO_DIFFICULTIES,c.scenarioDifficulty||'standard')],['Scenario profile',c.scenarioProfile||'—'],['Date',c.date||'—'],['Lead evaluator',c.leadEvaluator||'—'],['Evaluator ID',c.evaluatorId||'—'],['Curriculum ID',c.curriculumId||`TCCC-TIER${c.tierId}`],['Content',c.contentVersion||t.source],['Status',statusText(life)],['Closed',c.closedAt?`${new Date(c.closedAt).toLocaleString()}${c.closedBy?` · ${c.closedBy}`:''}`:'—']].map(([a,b])=>{const empty=b==='—'||b==='';return `<div class="metaCell${empty?' isEmpty':''}"><small>${esc(a)}</small><b>${empty?'Not set':esc(b)}</b></div>`;}).join('');
   const items=allItems(t),critical=items.filter(i=>i.critical).length,noncrit=items.filter(i=>!i.critical).length;
   $('scenarioCoverage').textContent=`${critical} critical required · ${noncrit-(c.scenarioNT||[]).length}/${noncrit} noncritical active`;
-  $('scenarioBtn').textContent=closed?'Scenario NT (closed)':hasStartedClass(c)?'View Scenario NT (locked)':'Configure Scenario NT';
+  $('scenarioBtn').textContent=closed?'Scenario NT (closed)':hasStartedClass(c)?'View scenario NT (locked)':'Configure scenario NT';
   renderMyGroupPicker(c);
   const mine=myStudentGroup(c);
   const visibleStudents=c.students.filter(rosterMatches).map((s,i)=>({s,i})).sort((x,y)=>(mine?(studentGroupOf(c,y.s)===mine)-(studentGroupOf(c,x.s)===mine):0)||x.i-y.i).map(x=>x.s);
@@ -1396,15 +1432,15 @@ function renderClass(){
 }
 function gradingSyncBadge(a){
   if(!a)return '';
-  if(a.cloudShellOnly)return '<span class="gradeSyncBadge shell">CLOUD SHELL</span>';
+  if(a.cloudShellOnly)return '<span class="gradeSyncBadge shell">Cloud shell</span>';
   const sync=String(a.cloudGrading?.status||'').toLowerCase(),why=esc(a.cloudGrading?.error||'');
-  if(sync==='conflict'&&a.syncConflict)return `<span class="gradeSyncBadge conflict" title="${why}">SYNC CONFLICT · REVIEW</span>`;
-  if(a.waitingForAttempt1)return `<span class="gradeSyncBadge offline" title="${why}">RETEST · WAITING FOR A1 SYNC</span>`;
-  if(a.pendingServerFinalization)return `<span class="gradeSyncBadge offline" title="${why||'Finalized on this device. Use Sync Classes with a connection.'}">FINALIZED · AWAITING SYNC</span>`;
-  if(a.pendingServerClaim)return `<span class="gradeSyncBadge offline" title="${why||'Started offline. Use Sync Classes with a connection.'}">OFFLINE · NOT YET SYNCED</span>`;
-  if(a.serverResultDiffers)return `<span class="gradeSyncBadge conflict" title="${why}">SERVER RESULT DIFFERS · REVIEW</span>`;
+  if(sync==='conflict'&&a.syncConflict)return `<span class="gradeSyncBadge conflict" title="${why}">Sync conflict · review</span>`;
+  if(a.waitingForAttempt1)return `<span class="gradeSyncBadge offline" title="${why}">Retest · waiting for A1 sync</span>`;
+  if(a.pendingServerFinalization)return `<span class="gradeSyncBadge offline" title="${why||'Finalized on this device. Use Sync classes with a connection.'}">Finalized · awaiting sync</span>`;
+  if(a.pendingServerClaim)return `<span class="gradeSyncBadge offline" title="${why||'Started offline. Use Sync classes with a connection.'}">Offline · not yet synced</span>`;
+  if(a.serverResultDiffers)return `<span class="gradeSyncBadge conflict" title="${why}">Server result differs · review</span>`;
   const st=String(a.cloudGrading?.status||'local').toLowerCase();
-  const label=st==='synced'?'GRADE SYNCED':st==='syncing'?'GRADE SYNCING':st==='conflict'?'GRADE CONFLICT':st==='error'?'GRADE ERROR':st==='offline'?'GRADE OFFLINE':'GRADE LOCAL';
+  const label=st==='synced'?'Grades synced':st==='syncing'?'Grades syncing':st==='conflict'?'Grade conflict':st==='error'?'Grade sync error':st==='offline'?'Grades offline':'Grades on device';
   return `<span class="gradeSyncBadge ${esc(st)}" title="${esc(a.cloudGrading?.error||'')}">${label}</span>`;
 }
 function rosterRow(c,s){
@@ -1419,7 +1455,7 @@ function rosterRow(c,s){
     if(evaluationTargetMatchesLock(lock,c.id,s.id,attemptNo))return '';
     return ' disabled aria-disabled="true" title="Finalize or Void the active evaluation before opening another assessment."';
   };
-  const label=(attemptNo,normal)=>evaluationTargetMatchesLock(lock,c.id,s.id,attemptNo)?'Resume Current Evaluation':normal;
+  const label=(attemptNo,normal)=>evaluationTargetMatchesLock(lock,c.id,s.id,attemptNo)?'Resume current evaluation':normal;
   let buttons='';
   if(closed){
     if(a1)buttons+=`<button class="action compact" data-start="${s.id}" data-attempt="1"${attrs(1)}>${label(1,'View A1')}</button>`;
@@ -1429,23 +1465,23 @@ function rosterRow(c,s){
     const lockedTitle=closing?` disabled aria-disabled="true" title="${esc(closing)}"`:'';
     if(!a1&&a2)buttons='<span class="rowSub">A1 on another phone</span>';
     else if(!a1)buttons=canEvaluate?`<button class="action compact primary" data-start="${s.id}" data-attempt="1"${attrs(1)||lockedTitle}>${label(1,'Start A1')}</button>`+(!a2&&c.cloudSync?.enabled?` <button class="ghost small" data-start-retest="${s.id}"${attrs(2)||lockedTitle} title="Use only when this student failed Attempt 1 with another evaluator on a different phone.">Retest (A1 on other phone)</button>`:''):'<span class="rowSub">Not started · Read-only access</span>';
-    else if(a1.cloudShellOnly)buttons=`<button class="action compact" data-start="${s.id}" data-attempt="1"${attrs(1)}>Cloud A1 Shell</button>`;
+    else if(a1.cloudShellOnly)buttons=`<button class="action compact" data-start="${s.id}" data-attempt="1"${attrs(1)}>Cloud A1 shell</button>`;
     else buttons=`<button class="action compact${!a1.finalizedAt&&canEvaluate&&attemptBelongsToCurrentEvaluator(a1)?' primary':''}" data-start="${s.id}" data-attempt="1"${attrs(1)}>${label(1,!a1.finalizedAt&&canEvaluate&&attemptBelongsToCurrentEvaluator(a1)?'Continue A1':'View A1')}</button>`;
-    if(a2)buttons+=a2.cloudShellOnly?` <button class="action compact" data-start="${s.id}" data-attempt="2"${attrs(2)}>Cloud A2 Shell</button>`:` <button class="action compact${!a2.finalizedAt&&canEvaluate&&attemptBelongsToCurrentEvaluator(a2)?' primary':''}" data-start="${s.id}" data-attempt="2"${attrs(2)}>${label(2,!a2.finalizedAt&&canEvaluate&&attemptBelongsToCurrentEvaluator(a2)?'Continue A2':'View A2')}</button>`;
+    if(a2)buttons+=a2.cloudShellOnly?` <button class="action compact" data-start="${s.id}" data-attempt="2"${attrs(2)}>Cloud A2 shell</button>`:` <button class="action compact${!a2.finalizedAt&&canEvaluate&&attemptBelongsToCurrentEvaluator(a2)?' primary':''}" data-start="${s.id}" data-attempt="2"${attrs(2)}>${label(2,!a2.finalizedAt&&canEvaluate&&attemptBelongsToCurrentEvaluator(a2)?'Continue A2':'View A2')}</button>`;
     else if(canEvaluate&&a1?.finalizedAt&&a1.finalResult==='FAIL'){
       const retestBlock=attempt2BlockReason(s);
-      buttons+=` <button class="action compact primary" data-start="${s.id}" data-attempt="2"${attrs(2)||lockedTitle||(retestBlock?` disabled aria-disabled="true" title="${esc(retestBlock)}"`:'')}>${label(2,retestBlock?'A2: Different Evaluator Required':'Start A2 Retest')}</button>`;
+      buttons+=` <button class="action compact primary" data-start="${s.id}" data-attempt="2"${attrs(2)||lockedTitle||(retestBlock?` disabled aria-disabled="true" title="${esc(retestBlock)}"`:'')}>${label(2,retestBlock?'A2: Different Evaluator Required':'Start A2 retest')}</button>`;
     }
     else if(a1?.finalizedAt&&a1.finalResult==='PASS')buttons+=` <span class="rowSub">A2 not indicated after A1 PASS</span>`;
-    if(canEvaluate&&attemptBelongsToCurrentEvaluator(a1)&&a1?.cloudGrading?.status==='conflict')buttons+=` <button class="ghost small" data-resolve-grade-conflict="${s.id}" data-attempt="1">Resolve Grade Conflict</button>`;
-    if(canEvaluate&&attemptBelongsToCurrentEvaluator(a2)&&a2?.cloudGrading?.status==='conflict')buttons+=` <button class="ghost small" data-resolve-grade-conflict="${s.id}" data-attempt="2">Resolve Grade Conflict</button>`;
+    if(canEvaluate&&attemptBelongsToCurrentEvaluator(a1)&&a1?.cloudGrading?.status==='conflict')buttons+=` <button class="ghost small" data-resolve-grade-conflict="${s.id}" data-attempt="1">Resolve grade conflict</button>`;
+    if(canEvaluate&&attemptBelongsToCurrentEvaluator(a2)&&a2?.cloudGrading?.status==='conflict')buttons+=` <button class="ghost small" data-resolve-grade-conflict="${s.id}" data-attempt="2">Resolve grade conflict</button>`;
     for(const [n,a] of [[1,a1],[2,a2]])if(a?.syncConflict)buttons+=` <button class="ghost small" data-review-sync-conflict="${s.id}" data-attempt="${n}">Review A${n} Sync Conflict</button>`;
     if(canAccessClass('manageRoster',c)){
       const blocked=studentRemovalBlockReason(c,s);
-      buttons+=` <button class="ghost small danger" data-delete-student="${s.id}"${blocked?` disabled aria-disabled="true" title="${esc(blocked)}"`:''}>Remove Student</button>`;
+      buttons+=` <button class="ghost small danger" data-delete-student="${s.id}"${blocked?` disabled aria-disabled="true" title="${esc(blocked)}"`:''}>Remove student</button>`;
     }
   }
-  return `<div class="rosterRow"><div><div class="rowTitle">${esc(s.rank?`${s.rank} `:'')}${esc(s.name)}</div><div class="rowSub">${esc(s.trainingId||'No training ID')}${studentGroupOf(c,s)?` · <span class="assignTag${studentGroupOf(c,s)===myStudentGroup(c)?' mine':''}">${esc(studentGroupOf(c,s))}</span>`:''} · <span class="statusPill ${clsx}">${status}</span>${best?` · ${scoreStats(c.tierSnapshot,best).percentText} ${gradingSyncBadge(best)}`:a1?` ${gradingSyncBadge(a1)}`:''}</div></div><div class="rowActions">${buttons}</div></div>`;
+  return `<div class="rosterRow"><div><div class="rowTitle">${esc(s.rank?`${s.rank} `:'')}${esc(s.name)}</div><div class="rowSub">${esc(s.trainingId||'No training ID')}${studentGroupOf(c,s)?` · <span class="assignTag${studentGroupOf(c,s)===myStudentGroup(c)?' mine':''}">${esc(studentGroupOf(c,s))}</span>`:''} · <span class="statusPill ${clsx}">${statusText(status)}</span>${best?` · ${scoreStats(c.tierSnapshot,best).percentText} ${gradingSyncBadge(best)}`:a1?` ${gradingSyncBadge(a1)}`:''}</div></div><div class="rowActions">${buttons}</div></div>`;
 }
 function classConflictSummary(x){
   if(!x)return 'Unavailable';
@@ -1693,9 +1729,9 @@ function renderOfflineReady(c){
   if(!c||isClassClosed(c)||!canAccessClass('evaluate',c,{online:false})){el.classList.add('hidden');el.innerHTML='';return;}
   const r=offlineReadiness(c);el.classList.remove('hidden');
   el.dataset.state=r.ready?(r.warnings.length?'warn':'ready'):'blocked';
-  const head=r.ready?(r.warnings.length?'OFFLINE READY · CHECK WARNINGS':'OFFLINE READY'):'NOT OFFLINE READY';
-  const lines=[...r.blocking,...r.warnings].map(x=>`<li>${x.warn?'⚠':'✕'} ${esc(x.label)} — ${esc(x.fix)}</li>`).join('');
-  el.innerHTML=`<b>${head}</b>${lines?`<ul>${lines}</ul>`:'<span>Evaluations can be started, graded, and finalized on this device without a connection.</span>'}`;
+  const head=r.ready?(r.warnings.length?'Offline ready · check warnings':'Offline ready'):'Not offline ready';
+  const lines=[...r.blocking,...r.warnings].map(x=>`<li data-kind="${x.warn?'warn':'block'}">${icon(x.warn?'alert':'x')}<span>${esc(x.label)} — ${esc(x.fix)}</span></li>`).join('');
+  el.innerHTML=`<b>${r.ready?icon('check'):''}${head}</b>${lines?`<ul>${lines}</ul>`:'<span>Evaluations can be started, graded, and finalized on this device without a connection.</span>'}`;
 }
 
 // ---------- Multi-device closure gate ----------
@@ -1712,13 +1748,13 @@ function renderClosureGate(c){
     :`Closure was requested. ${pendingHere?`This phone still has ${pendingHere} item${pendingHere===1?'':'s'} to sync.`:'Use Sync Classes so this phone checks in.'}`;
   const devices=Array.isArray(server?.devices)?server.devices:[];
   const rows=devices.map(d=>{
-    const state=d.releasedAt?`Released: ${esc(d.releaseReason||'')}`:d.checkedIn?`✓ Synced ${closureTime(d.lastCleanAt)}`:Number(d.pendingCount)>0?`⏳ ${Number(d.pendingCount)} item${Number(d.pendingCount)===1?'':'s'} on device`:requested?'⏳ Waiting for Sync Classes':`Last sync ${closureTime(d.lastReportedAt)}`;
+    const state=d.releasedAt?`Released: ${esc(d.releaseReason||'')}`:d.checkedIn?`${icon('check')} Synced ${closureTime(d.lastCleanAt)}`:Number(d.pendingCount)>0?`⏳ ${Number(d.pendingCount)} item${Number(d.pendingCount)===1?'':'s'} on device`:requested?'⏳ Waiting for Sync Classes':`Last sync ${closureTime(d.lastReportedAt)}`;
     const release=manager&&requested&&!d.releasedAt&&!d.checkedIn?` <button class="ghost small" data-release-device="${esc(d.deviceId)}">Release lost phone</button>`:'';
     return `<div class="closureDevice${d.checkedIn||d.releasedAt?' ready':''}"><div><b>${esc(d.label||d.deviceId)}</b><span>${state}</span></div>${release}</div>`;
   }).join('');
   const summary=!requested?'Before closing, select Prepare to Close. Every phone that has this class must then use Sync Classes with a connection.'
     :server?.ready?'All phones have synced. The class can be closed.':`Waiting for ${Number(server?.waiting??0)} phone${Number(server?.waiting)===1?'':'s'} to sync.`;
-  el.innerHTML=`<div class="closureGateHead"><b>CLASS CLOSURE · PHONES</b><span>${esc(summary)}</span></div><p class="helper">${esc(thisPhone)}</p>${rows||(server?'<p class="helper">No phones have synced this class yet.</p>':'')}<div class="formActions">${manager&&!requested?'<button id="prepareCloseBtn" class="action">Prepare to Close</button>':''}<button id="refreshClosureBtn" class="ghost small">Refresh phone status</button></div>`;
+  el.innerHTML=`<div class="closureGateHead"><b>CLASS CLOSURE · PHONES</b><span>${esc(summary)}</span></div><p class="helper">${esc(thisPhone)}</p>${rows||(server?'<p class="helper">No phones have synced this class yet.</p>':'')}<div class="formActions">${manager&&!requested?'<button id="prepareCloseBtn" class="action">Prepare to close</button>':''}<button id="refreshClosureBtn" class="ghost small">Refresh phone status</button></div>`;
   const prepare=$('prepareCloseBtn');if(prepare)prepare.onclick=()=>void prepareClassClosure(c.id);
   const refresh=$('refreshClosureBtn');if(refresh)refresh.onclick=()=>void refreshClosureGate(c.id,{report:true});
   el.querySelectorAll('[data-release-device]').forEach(b=>b.onclick=()=>void releaseClosureDevice(c.id,b.dataset.releaseDevice,devices.find(d=>d.deviceId===b.dataset.releaseDevice)));
@@ -1901,8 +1937,8 @@ function newClassForm(existing=null){
   const published=!!existing&&(!!existing.cloudScope?.baseId||!!existing.cloudSync?.createdBy);
   if(existing)ensureLocationFields(existing);
   const tOpts=Object.values(TIERS).map(t=>`<option value="${t.id}" ${(existing?.tierId||'1')===t.id?'selected':''}>Tier ${t.id} — ${esc(t.name)}</option>`).join('');
-  const courseOpts=[['initial','Initial qualification'],['sustainment','Sustainment / refresher'],['remediation','Remediation'],['calibration','Instructor / evaluator calibration'],['other','Other']].map(([v,l])=>`<option value="${v}" ${(existing?.courseType||'initial')===v?'selected':''}>${l}</option>`).join('');
-  const diffOpts=[['foundational','Foundational'],['standard','Standard'],['advanced','Advanced / high workload']].map(([v,l])=>`<option value="${v}" ${(existing?.scenarioDifficulty||'standard')===v?'selected':''}>${l}</option>`).join('');
+  const courseOpts=COURSE_TYPES.map(([v,l])=>`<option value="${v}" ${(existing?.courseType||'initial')===v?'selected':''}>${l}</option>`).join('');
+  const diffOpts=SCENARIO_DIFFICULTIES.map(([v,l])=>`<option value="${v}" ${(existing?.scenarioDifficulty||'standard')===v?'selected':''}>${l}</option>`).join('');
   const existingHome=installationById(existing?.homeInstallationId),existingHomeCustom=!!existing&&!existingHome&&!!existing?.homeInstallationName,existingTrain=installationById(existing?.trainingInstallationId),sameTraining=existing?existing.trainingLocationType==='SAME_AS_HOME':true;
   const cmdValue=existing?.majcom||'';const cmdOpts=['<option value="">Select command…</option>',...(LOCATION_DATA.commands||[]).map(x=>`<option value="${esc(x.id)}" ${cmdValue===x.id?'selected':''}>${esc(x.name)}</option>`)].join('');
   $('formModalTitle').textContent=existing?'Edit Class':'New TCCC Class';
@@ -1959,7 +1995,7 @@ function addStudentForm(){
   if(!requireClassAccess('manageRoster',cls()))return;
   if(isClassClosed()){alert('Closed classes are permanently locked.');return;}
   $('formModalTitle').textContent='Add Student';
-  $('formModalBody').innerHTML=`<form id="studentForm"><div class="formGrid"><label><span>Name *</span><input name="name" required></label><label><span>Rank</span><input name="rank"></label><label class="full"><span>Training ID / privacy-safe identifier</span><input name="trainingId"></label></div><div class="formActions"><button class="action primary" type="submit">Add Student</button></div></form>`;
+  $('formModalBody').innerHTML=`<form id="studentForm"><div class="formGrid"><label><span>Name *</span><input name="name" required></label><label><span>Rank</span><input name="rank"></label><label class="full"><span>Training ID / privacy-safe identifier</span><input name="trainingId"></label></div><div class="formActions"><button class="action primary" type="submit">Add student</button></div></form>`;
   const targetClassId=cls()?.id;
   $('studentForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),c=cls();if(c?.id!==targetClassId||isClassClosed(c)||!requireClassAccess('manageRoster',c))return;const ts=now();c.students.push({id:uuid(),classId:c.id,name:String(f.get('name')).trim(),rank:String(f.get('rank')||'').trim(),trainingId:String(f.get('trainingId')||'').trim(),appVersion:APP_VERSION,contentVersion:c.contentVersion||'',createdAt:ts,modifiedAt:ts,deviceId:db.deviceId,lastModifiedDeviceId:db.deviceId,syncStatus:SYNC_LOCAL,attempts:{}});saveDb();closeModal('formModal');renderClass();};openModal('formModal');
 }
@@ -1998,11 +2034,11 @@ function scenarioForm(){
     </div>
     <div class="scenarioPresets saveRow">
       <label><span>Save this selection as a profile</span><input id="scenarioPresetName" maxlength="60" placeholder="e.g., Urban night lane"></label>
-      <button type="button" id="saveScenarioPresetBtn" class="action">Save Profile</button>
+      <button type="button" id="saveScenarioPresetBtn" class="action">Save profile</button>
     </div>
     <p id="scenarioPresetStatus" class="helper noPad" role="status" aria-live="polite"></p>
     <div class="scenarioBulk"><button type="button" id="scenarioSelectAllBtn" class="ghost" ${dis}>Select all</button><button type="button" id="scenarioClearAllBtn" class="ghost" ${dis}>Clear all</button><span id="scenarioCount"></span></div>
-    <div class="scenarioList">${rows}</div>${locked?'':`<div class="formActions"><button id="saveScenarioBtn" class="action primary">Apply to Class</button></div>`}`;
+    <div class="scenarioList">${rows}</div>${locked?'':`<div class="formActions"><button id="saveScenarioBtn" class="action primary">Apply to class</button></div>`}`;
   const boxes=()=>[...document.querySelectorAll('[data-scenario-nt]')];
   const status=text=>{$('scenarioPresetStatus').textContent=text;};
   const count=()=>{$('scenarioCount').textContent=`${boxes().filter(b=>b.checked).length} of ${eligible.length} noncritical items marked NT`;};
@@ -2042,7 +2078,7 @@ function openEvaluation(studentId,attemptNo,options={}){
   if(attemptNo===2){const blocked=attempt2BlockReason(s,{retestWithoutLocalA1});if(blocked){alert(blocked);return;}}
   $('formModalTitle').textContent=`Begin Attempt ${attemptNo}`;
   const remediationFields=attemptNo===2?`<div class="remediationStart"><label><span>Remediation reason *</span><select id="remediationReason" required><option value="">Select</option><option>Critical task failure</option><option>Knowledge gap</option><option>Skill execution gap</option><option>Sequencing / prioritization gap</option><option>Timing standard</option><option>Other</option></select></label><label><span>Corrective action completed / planned *</span><textarea id="remediationAction" rows="2" placeholder="e.g., coached repetition, deliberate practice, knowledge review"></textarea></label></div>`:'';
-  $('formModalBody').innerHTML=`<div class="startGate"><p><b>${esc(s.rank?`${s.rank} `:'')}${esc(s.name)}</b></p><p>Tier ${esc(c.tierId)} · ${esc(c.name)}</p>${retestWithoutLocalA1?'<div class="startWarning"><b>Retest from another phone</b><br>Attempt 1 for this student was evaluated on a different phone. Start this retest only if that Attempt 1 was a FAIL by another evaluator. The server verifies both when the phones sync; until then this retest waits for Attempt 1.</div>':''}${remediationFields}<div class="startWarning"><b>Evaluator ready check</b><br>Confirm the correct student, tier, scenario, and attempt before starting. The evaluation clock begins only after you press <b>Begin Assessment</b>.</div><label class="safetyAckRow"><input id="beginAttemptAck" type="checkbox"><span>I am ready to begin direct observation of this assessment.</span></label><div class="formActions"><button id="beginAttemptBtn" class="action primary" disabled>Begin Assessment</button></div></div>`;
+  $('formModalBody').innerHTML=`<div class="startGate"><p><b>${esc(s.rank?`${s.rank} `:'')}${esc(s.name)}</b></p><p>Tier ${esc(c.tierId)} · ${esc(c.name)}</p>${retestWithoutLocalA1?'<div class="startWarning"><b>Retest from another phone</b><br>Attempt 1 for this student was evaluated on a different phone. Start this retest only if that Attempt 1 was a FAIL by another evaluator. The server verifies both when the phones sync; until then this retest waits for Attempt 1.</div>':''}${remediationFields}<div class="startWarning"><b>Evaluator ready check</b><br>Confirm the correct student, tier, scenario, and attempt before starting. The evaluation clock begins only after you press <b>Begin Assessment</b>.</div><label class="safetyAckRow"><input id="beginAttemptAck" type="checkbox"><span>I am ready to begin direct observation of this assessment.</span></label><div class="formActions"><button id="beginAttemptBtn" class="action primary" disabled>Begin assessment</button></div></div>`;
   $('beginAttemptAck').onchange=e=>$('beginAttemptBtn').disabled=!e.target.checked;
   $('beginAttemptBtn').onclick=async()=>{
     const activeLock=findActiveEvaluationLock();
@@ -2124,7 +2160,7 @@ function renderEval(){
   if(!canAccessClass('readClass',c,{online:false}))return showHome();
   $('tierTitle').textContent=`Tier ${t.id} — ${t.shortName}`; $('tierSource').textContent=t.source;
   $('studentLabel').textContent=`${s.rank?`${s.rank} `:''}${s.name} · ${c.name}`;
-  $('attemptBadge').textContent=`Attempt ${st.attemptNo}${st.pendingServerFinalization?' · FINALIZED · AWAITING SYNC':st.finalizedAt?' · FINALIZED':st.pendingServerClaim?' · OFFLINE':''}`; $('attemptLabel').textContent=`Attempt ${st.attemptNo}`; $('instructions').textContent=t.instructions;
+  $('attemptBadge').textContent=`Attempt ${st.attemptNo}${st.pendingServerFinalization?' · Finalized · awaiting sync':st.finalizedAt?' · Finalized':st.pendingServerClaim?' · Offline':''}`; $('attemptLabel').textContent=`Attempt ${st.attemptNo}`; $('instructions').textContent=t.instructions;
   $('trainerSign').value=st.trainerSign||''; $('attemptEvaluatorId').value=st.evaluatorId||c.evaluatorId||''; $('studentSign').value=st.studentSign||''; $('overallNotes').value=st.overallNotes||''; $('showNtToggle').checked=!!st.showNt;
   const observe=isObserveMode(st);$('evalView').classList.toggle('reviewMode',!observe);$('evalView').classList.toggle('observeMode',observe);
   if($('observeModeBtn')){$('observeModeBtn').classList.toggle('active',observe);$('observeModeBtn').setAttribute('aria-pressed',String(observe));}
@@ -2186,7 +2222,7 @@ function renderSection(){
   const t=tier(),st=evalState(),sec=t.sections.find(s=>s.code===st.section)||t.sections[0]; st.section=sec.code;
   const applicable=sec.items.filter(i=>st.ratings[i.id]!=='nt').length;
   const resolved=sec.items.filter(i=>['pass','fail','nt'].includes(st.ratings[i.id]) && !(i.critical&&st.ratings[i.id]==='nt') && !(i.critical&&st.ratings[i.id]==='fail'&&criticalFailureCauseMissing(i,st))).length;
-  $('sectionTitle').textContent=`${sec.code} — ${sec.title}`;$('sectionTitle').title=`${sec.code} — ${sec.title}`; $('sectionProgress').textContent=`${resolved}/${sec.items.length} resolved · ${applicable} active`;
+  $('sectionTitle').innerHTML=`<span class="phaseCode">${esc(sec.code)}</span> ${esc(readableTitle(sec.code,sec.title))}`;$('sectionTitle').title=`${sec.code} — ${readableTitle(sec.code,sec.title)}`; $('sectionProgress').textContent=`${resolved}/${sec.items.length} resolved · ${applicable} active`;
   const tools=(t.timers||[]).filter(d=>d.section===sec.code&&!d.linkedItemId).map(timerMarkup).join('');
   const inst=(t.instantEvents||[]).filter(i=>i.section===sec.code);
   $('sectionTools').innerHTML=tools+(inst.length?`<div class="instantGrid">${inst.map(i=>`<button class="instantBtn" data-instant="${i.id}">${esc(i.label)}${st.instants[i.id]?`<br><small>${wall(st.instants[i.id])}</small>`:''}</button>`).join('')}</div>`:'');
@@ -2195,7 +2231,7 @@ function renderSection(){
   const remaining=reviewRemainingItems(sec.items);
   if(remaining[0]&&isObserveMode(st))document.querySelector(`#items [data-article="${CSS.escape(remaining[0].id)}"]`)?.classList.add('currentFocus');
   if($('observeFocus')){const focus=remaining[0];$('observeFocus').innerHTML=focus?`<span>Current focus</span><b>${esc(sec.code)} · ${esc(focus.id)}${focus.critical?' · CRITICAL':''}</b><em>${esc(focus.text)}</em>`:`<span>Current phase</span><b>${esc(sec.code)} · COMPLETE</b><em>No unresolved criteria remain in this phase.</em>`;}
-  $('blockCloseoutHint').textContent=remaining.length?`${remaining.length} unresolved criterion${remaining.length===1?'':'a'} remain in this phase. Use Next Unresolved to continue forward without scrolling back through the checklist.`:(isObserveMode(st)?'All required criteria in this phase are resolved. Switch to REVIEW when the lane is complete to document, review, and finalize.':'All required criteria in this phase are resolved.');
+  $('blockCloseoutHint').textContent=remaining.length?`${remaining.length} unresolved ${remaining.length===1?'criterion remains':'criteria remain'} in this phase. Use Next Unresolved to continue forward without scrolling back through the checklist.`:(isObserveMode(st)?'All required criteria in this phase are resolved. Switch to REVIEW when the lane is complete to document, review, and finalize.':'All required criteria in this phase are resolved.');
   if(finalizationReviewActive()){
     const issues=evaluationCompletionIssues(),phaseIssues=issues.filter(issue=>issue.section===sec.code);
     $('blockCloseoutHint').textContent=phaseIssues.length?`Resolve the ${phaseIssues.length} highlighted location${phaseIssues.length===1?'':'s'} in this phase before finalization. Use Next Unresolved to open a required criterion or timer.`:issues.length?'This phase is resolved. Use Next Unresolved to find the remaining criteria or timers, including overall timing.':'All finalization requirements are resolved. Use Review / Finalize to continue.';
@@ -2393,6 +2429,53 @@ function reviewRemainingItems(items){
 function unresolvedItem(i,st){
   return !st.ratings[i.id]||(i.critical&&st.ratings[i.id]==='nt')||(!isObserveMode(st)&&criticalFailureCauseMissing(i,st))||(st.timerForced[i.id]&&st.ratings[i.id]!=='fail');
 }
+// Quick Find: jump to any criterion in the current tier by keyword or ID.
+const QUICK_FIND_TOPICS=[
+  ['Tourniquet',/tourniquet|\bTQs?\b|windlass/i],['Bleeding',/bleed|hemorrha|hemostatic|wound pack|pressure (?:dressing|bandage)|junctional/i],
+  ['Airway',/airway|\bNPA\b|cric|recovery position|suction/i],['Breathing',/chest|breath|respirat|needle|decompress|vented|pneumothorax|seal/i],
+  ['Circulation',/pulse|\bIV\b|\bIO\b|fluid|blood|\bTXA\b|shock|pelvic/i],['Hypothermia',/hypotherm|warm|blanket/i],['Head injury',/head|\bTBI\b|neuro|spinal|cervical/i],
+  ['Pain',/pain|analges|ketamine|fentanyl|meloxicam|acetaminophen/i],['Antibiotics',/antibiot|moxifloxacin|ertapenem|cefazolin/i],
+  ['Burns',/burn/i],['Fractures',/splint|fractur/i],['Eyes',/\beye|ocular|shield/i],['CPR',/\bCPR\b|cardiopulmonary|compress/i],
+  ['Triage',/triage/i],['Movement',/drag|carry|litter|move(?:ment)?\b|extract/i],['TCCC card',/1380|TCCC card|document/i],
+  ['Evacuation',/evac|9-line|\bMIST\b|handoff|hand-off/i],['Communication',/communic|report|radio/i]
+];
+function quickFindMatches(t,query,topic=''){
+  const words=String(query||'').toLowerCase().split(/\s+/).filter(Boolean),pattern=QUICK_FIND_TOPICS.find(x=>x[0]===topic)?.[1];
+  return t.sections.flatMap(sec=>sec.items.map(i=>({item:i,sec,hay:`${i.id} ${i.text} ${sec.code} ${sec.title}`.toLowerCase()})))
+    .filter(x=>(!pattern||pattern.test(x.item.text))&&words.every(w=>x.hay.includes(w)));
+}
+function quickFindTopics(t){return QUICK_FIND_TOPICS.filter(([,re])=>allItems(t).some(i=>re.test(i.text))).map(([name])=>name);}
+function jumpToCriterion(itemId){
+  const st=evalState(),i=itemById(itemId);if(!st||!i)return;
+  deferredModalFocus=null; // land on the criterion, not back on the Find button
+  st.section=i.section;if(st.ratings[itemId]==='nt'&&!i.critical)st.showNt=true;
+  if(canEditCurrentEvaluation())saveDb();renderEval();
+  requestAnimationFrame(()=>{
+    const el=document.querySelector(`#items [data-article="${CSS.escape(itemId)}"]`);if(!el||!evalVisible())return;
+    updateEvalHeaderCollapse();const sticky=evaluationStickyMetrics();
+    window.scrollTo({top:Math.max(0,window.scrollY+el.getBoundingClientRect().top-Math.max(sticky.height,sticky.unobstructedTop)-12),behavior:'instant'});
+    el.classList.add('findFlash');setTimeout(()=>el.classList.remove('findFlash'),1800);
+    el.querySelector('.choice:not(:disabled)')?.focus({preventScroll:true});updateEvalHeaderCollapse();
+  });
+}
+function openQuickFind(){
+  const t=tier(),st=evalState();if(!t||!st||!evalVisible())return;
+  let topic='';
+  $('formModalTitle').textContent='Find a criterion';
+  $('formModalBody').innerHTML=`<label class="quickFindField"><span>Keyword or ID</span><input id="quickFindInput" type="search" autocomplete="off" enterkeyhint="go" placeholder="e.g., tourniquet, airway, CMC-012"></label>
+    <div class="quickFindTopics" role="group" aria-label="Topics">${quickFindTopics(t).map(name=>`<button type="button" class="ghost small" data-find-topic="${esc(name)}" aria-pressed="false">${esc(name)}</button>`).join('')}</div>
+    <p id="quickFindCount" class="helper noPad" role="status" aria-live="polite"></p><div id="quickFindResults" class="quickFindResults"></div>`;
+  const draw=()=>{
+    const q=$('quickFindInput').value.trim(),results=q||topic?quickFindMatches(t,q,topic):[];
+    $('quickFindCount').textContent=q||topic?`${results.length} match${results.length===1?'':'es'}`:'Type a keyword or tap a topic.';
+    $('quickFindResults').innerHTML=results.slice(0,40).map(({item,sec})=>{const r=st.ratings[item.id];return `<button type="button" class="quickFindResult" data-find-item="${esc(item.id)}"><span class="qfMeta"><b>${esc(item.id)}</b> · ${esc(sec.code)}${item.critical?' · CRITICAL':''}${r?` · ${esc(r.toUpperCase())}`:''}</span><span>${esc(item.text)}</span></button>`;}).join('');
+    $('quickFindResults').querySelectorAll('[data-find-item]').forEach(b=>b.onclick=()=>{closeModal('formModal');jumpToCriterion(b.dataset.findItem);});
+  };
+  $('quickFindInput').oninput=draw;
+  $('quickFindInput').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('quickFindResults').querySelector('[data-find-item]')?.click();}};
+  $('formModalBody').querySelectorAll('[data-find-topic]').forEach(b=>b.onclick=()=>{topic=topic===b.dataset.findTopic?'':b.dataset.findTopic;$('formModalBody').querySelectorAll('[data-find-topic]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.findTopic===topic)));draw();});
+  draw();openModal('formModal');setTimeout(()=>$('quickFindInput')?.focus(),50);
+}
 function nextUnresolved(){
   if(finalizationReviewActive()){
     const issue=evaluationCompletionIssues()[0];
@@ -2518,13 +2601,13 @@ function timerAction(id,act){
 }
 function timerMarkup(d){
   const s=timerStore(d.id),x=currentInstance(d.id),recovery=timerNeedsRecovery(x),status=recovery?'recovery':timerAggregateStatus(d); const dur=x&&!recovery?gradingDuration(d,x):0;
-  const liveStatus=recovery?'RECOVERY REQUIRED — VOID AND RESTART':status==='met'?'STANDARD MET':status==='notmet'?'STANDARD NOT MET':status==='live-met'?'STANDARD CURRENTLY MET':'READY / INCOMPLETE';
+  const liveStatus=recovery?'Recovery required — void and restart':status==='met'?'Standard met':status==='notmet'?'Standard not met':status==='live-met'?'Standard currently met':'Ready / incomplete';
   const clsx=status==='notmet'||recovery?'bad':status==='met'||status==='live-met'?'good':'';
-  const prov=d.provenance==='daf'?'<span class="localBadge">DAF SUPPLEMENTAL TIMER</span>':'<span class="sourceBadge">SOURCE TIMER</span>';
-  const startLabel=x?.paused?'RESUME':x?.running?'RUNNING':'START';
-  const pauseBtn=d.pausePolicy==='admin-only'?`<button type="button" class="timerBtn admin" data-timer="${d.id}" data-act="admin" aria-label="Administrative hold ${esc(d.label)}">ADMIN HOLD</button>`:`<button type="button" class="timerBtn pause" data-timer="${d.id}" data-act="pause" aria-label="Pause ${esc(d.label)}">PAUSE</button>`;
-  const history=s.instances.filter(z=>z.wallStart).map(z=>`<div class="timerInstance"><span>#${z.index}${z.voided?' VOID':''}</span><span>${z.voided?esc(z.voidReason):`${fmt(gradingDuration(d,z,z.wallStop||now()))} · ${rawTimerResult(d,z,z.wallStop||now()).toUpperCase()}`}</span></div>`).join('');
-  return `<div class="toolCard"><div class="toolTitle">${esc(d.label)} · ${esc(d.standard)} ${prov}</div><div class="timerDisplay ${status==='notmet'||recovery?'bad':status==='incomplete'?'':'good'}" data-display="${d.id}">${recovery?'--:--':fmt(dur)}</div><div class="timerBtns"><button type="button" class="timerBtn start" data-timer="${d.id}" data-act="start" data-intrinsic-disabled="${!!x?.running}" aria-label="${esc(startLabel)} ${esc(d.label)}" ${x?.running?'disabled':''}>${startLabel}</button>${pauseBtn}<button type="button" class="timerBtn stop" data-timer="${d.id}" data-act="stop" aria-label="${d.section==='GLOBAL'?'End':'Stop'} ${esc(d.label)}">${d.section==='GLOBAL'?'END':'STOP'}</button>${d.repeatable?`<button type="button" class="timerBtn reset" data-timer="${d.id}" data-act="reset" aria-label="Next instance of ${esc(d.label)}">NEXT / RESET</button>`:''}<button type="button" class="timerBtn reset" data-timer="${d.id}" data-act="void" aria-label="Void instance of ${esc(d.label)}">VOID</button></div><div class="timerMeta"><span class="${clsx}">${liveStatus}</span> · Grading clock: ${esc(d.gradingClock||'active')}${d.continuousRequired?' · continuous segment required':''}${x?.paused?` · ${x.pauseKind==='admin'?'ADMIN HOLD':'TACTICAL PAUSE'}`:''}</div>${history?`<div class="timerHistory">${history}</div>`:''}</div>`;
+  const prov=d.provenance==='daf'?'<span class="localBadge">DAF supplemental timer</span>':'<span class="sourceBadge">Source timer</span>';
+  const startLabel=x?.paused?'Resume':x?.running?'Running':'Start';
+  const pauseBtn=d.pausePolicy==='admin-only'?`<button type="button" class="timerBtn admin" data-timer="${d.id}" data-act="admin" aria-label="Administrative hold ${esc(d.label)}">Admin hold</button>`:`<button type="button" class="timerBtn pause" data-timer="${d.id}" data-act="pause" aria-label="Pause ${esc(d.label)}">Pause</button>`;
+  const history=s.instances.filter(z=>z.wallStart).map(z=>`<div class="timerInstance"><span>#${z.index}${z.voided?' void':''}</span><span>${z.voided?esc(z.voidReason):`${fmt(gradingDuration(d,z,z.wallStop||now()))} · ${statusText(rawTimerResult(d,z,z.wallStop||now()))}`}</span></div>`).join('');
+  return `<div class="toolCard"><div class="toolTitle">${esc(d.label)} · ${esc(d.standard)} ${prov}</div><div class="timerDisplay ${status==='notmet'||recovery?'bad':status==='incomplete'?'':'good'}" data-display="${d.id}">${recovery?'--:--':fmt(dur)}</div><div class="timerBtns"><button type="button" class="timerBtn start" data-timer="${d.id}" data-act="start" data-intrinsic-disabled="${!!x?.running}" aria-label="${esc(startLabel)} ${esc(d.label)}" ${x?.running?'disabled':''}>${startLabel}</button>${pauseBtn}<button type="button" class="timerBtn stop" data-timer="${d.id}" data-act="stop" aria-label="${d.section==='GLOBAL'?'End':'Stop'} ${esc(d.label)}">${d.section==='GLOBAL'?'End':'Stop'}</button>${d.repeatable?`<button type="button" class="timerBtn reset" data-timer="${d.id}" data-act="reset" aria-label="Next instance of ${esc(d.label)}">Next / reset</button>`:''}<button type="button" class="timerBtn reset" data-timer="${d.id}" data-act="void" aria-label="Void instance of ${esc(d.label)}">Void</button></div><div class="timerMeta"><span class="${clsx}">${liveStatus}</span> · Grading clock: ${esc(d.gradingClock||'active')}${d.continuousRequired?' · continuous segment required':''}${x?.paused?` · ${x.pauseKind==='admin'?'Admin hold':'Tactical pause'}`:''}</div>${history?`<div class="timerHistory">${history}</div>`:''}</div>`;
 }
 function renderActiveTimers(){
   const t=tier(),st=evalState(),list=$('activeTimers');if(!t||!st||!list)return;
@@ -2541,12 +2624,12 @@ function renderActiveTimers(){
       row=document.createElement('div');row.className='activeTimerRow';row.dataset.activeTimerKey=key;
       const name=document.createElement('span');name.className='activeTimerName';
       const elapsed=document.createElement('b');elapsed.className='activeTimerElapsed';
-      const stop=document.createElement('button');stop.type='button';stop.className='timerBtn stop activeTimerStop';stop.dataset.activeTimerStop=d.id;stop.textContent='STOP';
+      const stop=document.createElement('button');stop.type='button';stop.className='timerBtn stop activeTimerStop';stop.dataset.activeTimerStop=d.id;stop.textContent='Stop';
       row.append(name,elapsed,stop);
     }
     keep.add(key);
-    setFieldText(row.querySelector('.activeTimerName'),`${d.label} #${x.index}${recovery?' (RECOVERY REQUIRED)':x.paused?' (PAUSED)':''}`);
-    setFieldText(row.querySelector('.activeTimerElapsed'),recovery?'VOID / RESTART':fmt(gradingDuration(d,x)));
+    setFieldText(row.querySelector('.activeTimerName'),`${d.label} #${x.index}${recovery?' (recovery required)':x.paused?' (paused)':''}`);
+    setFieldText(row.querySelector('.activeTimerElapsed'),recovery?'Void / restart':fmt(gradingDuration(d,x)));
     const stop=row.querySelector('[data-active-timer-stop]');stop.disabled=recovery||locked;stop.setAttribute('aria-label',`Stop ${d.label}, instance ${x.index}`);
     if(list.children[index]!==row)list.insertBefore(row,list.children[index]||null);
   });
@@ -2577,10 +2660,18 @@ function renderAssessmentStatus(){
   if(btn&&!btn.dataset.bound){
     let daylight=false;try{daylight=localStorage.getItem('TCCC_FIELD_DAYLIGHT')==='1';}catch{}
     const apply=enabled=>{
-      document.documentElement.dataset.fieldDisplay=enabled?'daylight':'dark';btn.setAttribute('aria-pressed',String(enabled));btn.textContent=enabled?'Dark display':'Daylight display';
+      document.documentElement.dataset.fieldDisplay=enabled?'daylight':'dark';btn.setAttribute('aria-pressed',String(enabled));btn.innerHTML=enabled?'Dark<span class="wideOnly"> display</span>':'Daylight<span class="wideOnly"> display</span>';btn.setAttribute('aria-label',enabled?'Dark display':'Daylight display');
     };
     apply(daylight);btn.dataset.bound='true';
     btn.onclick=()=>{const enabled=btn.getAttribute('aria-pressed')!=='true';apply(enabled);try{localStorage.setItem('TCCC_FIELD_DAYLIGHT',enabled?'1':'0');}catch{}};
+  }
+  // Glove mode: larger grade controls with wider gaps, remembered on this device.
+  const glove=$('gloveModeBtn');
+  if(glove&&!glove.dataset.bound){
+    let on=false;try{on=localStorage.getItem('RAPS_GLOVE_MODE')==='1';}catch{}
+    const apply=enabled=>{document.documentElement.dataset.gloveMode=enabled?'on':'off';glove.setAttribute('aria-pressed',String(enabled));};
+    apply(on);glove.dataset.bound='true';
+    glove.onclick=()=>{const enabled=glove.getAttribute('aria-pressed')!=='true';apply(enabled);try{localStorage.setItem('RAPS_GLOVE_MODE',enabled?'1':'0');}catch{}updateEvalHeaderCollapse();};
   }
 }
 
@@ -3196,6 +3287,9 @@ $('newClassBtn').onclick=()=>newClassForm();$('importBackupBtn').onclick=()=>$('
 $('backHome').onclick=()=>{releaseEvalWakeLock();showHome();};$('editClassBtn').onclick=()=>newClassForm(cls());if($('resolveClassConflictBtn'))$('resolveClassConflictBtn').onclick=resolveClassMetadataConflict;$('addStudentBtn').onclick=addStudentForm;$('importRosterBtn').onclick=()=>$('rosterFile').click();if($('assignStudentsBtn'))$('assignStudentsBtn').onclick=assignStudentsForm;$('rosterFile').onchange=e=>e.target.files[0]&&importRoster(e.target.files[0]);$('scenarioBtn').onclick=scenarioForm;
 if($('rosterSearch'))$('rosterSearch').oninput=e=>{rosterSearchTerm=e.target.value;renderClass();};document.querySelectorAll('[data-roster-filter]').forEach(b=>b.onclick=()=>{rosterFilter=b.dataset.rosterFilter;renderClass();});
 $('backRoster').onclick=()=>navigateBackSafely();$('nextUnresolvedBottomBtn').onclick=nextUnresolved;$('nextUnresolvedBtn').onclick=nextUnresolved;if($('observeModeBtn'))$('observeModeBtn').onclick=()=>{const st=evalState();st.observeMode=true;st.fieldMode=true;if(canEditCurrentEvaluation())saveDb();renderEval();};if($('reviewModeBtn'))$('reviewModeBtn').onclick=()=>{const st=evalState();st.observeMode=false;st.fieldMode=false;if(canEditCurrentEvaluation())saveDb();renderEval();};$('showNtToggle').onchange=e=>{const st=evalState();st.showNt=e.target.checked;if(canEditCurrentEvaluation())saveDb();renderSection();bindEvalDynamic();setReadOnly(!canEditCurrentEvaluation());};
+if($('quickFindBtn'))$('quickFindBtn').onclick=openQuickFind;
+// Press / to find a criterion (keyboards on laptops and tablets).
+document.addEventListener('keydown',e=>{if(e.key!=='/'||e.metaKey||e.ctrlKey||e.altKey||activeModal||!evalVisible())return;if(e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;e.preventDefault();openQuickFind();});
 $('prevPhaseBtn').onclick=()=>{const t=tier(),st=evalState(),i=t.sections.findIndex(s=>s.code===st.section);if(i>0){st.section=t.sections[i-1].code;if(canEditCurrentEvaluation())saveDb();renderEval();}};$('nextPhaseBtn').onclick=()=>{const t=tier(),st=evalState(),i=t.sections.findIndex(s=>s.code===st.section);if(i<t.sections.length-1){st.section=t.sections[i+1].code;if(canEditCurrentEvaluation())saveDb();renderEval();}};
 $('trainerSign').oninput=guardEvaluationEdit(e=>{evalState().trainerSign=e.target.value;saveDb();});$('attemptEvaluatorId').oninput=guardEvaluationEdit(e=>{evalState().evaluatorId=e.target.value;saveDb();});$('studentSign').oninput=guardEvaluationEdit(e=>{evalState().studentSign=e.target.value;saveDb();});$('overallNotes').oninput=guardEvaluationEdit(e=>{evalState().overallNotes=e.target.value;saveDb();});
 $('finalizeBtn').onclick=guardEvaluationEdit(reviewFinalize);$('voidAttemptBtn').onclick=guardEvaluationEdit(voidCurrentAttempt,'auto');$('confirmFinalizeBtn').onclick=guardEvaluationEdit(finalizeEvaluation,'auto');$('copyAar').onclick=guardClassExport(async()=>{await navigator.clipboard.writeText($('aarText').textContent);alert('Review copied.');});$('individualPdfBtn').onclick=guardClassExport(exportIndividualPdf);$('individualCsvBtn').onclick=guardClassExport(exportIndividualCsv);$('attemptBackupBtn').onclick=guardClassExport(backupAttempt);
@@ -3317,6 +3411,7 @@ if(window&&typeof window.addEventListener==='function')window.addEventListener('
 startLiveClockLoop();
 setupNativeBackButton();
 if($('appVersion'))$('appVersion').textContent=APP_VERSION;
+hydrateIcons();
 
 let lastViewIdentity=currentCloudUserId(),lastViewPermissions=window.RAPS_PERMISSIONS?.snapshot?.().signature||'';
 window.addEventListener('raps-cloud-identity',()=>{
@@ -3408,7 +3503,7 @@ renderHome();
 
 // Web/PWA bootstrap only. Evaluator/data logic above is shared with APK v3.0.0.
 (function initRapsPwaUpdateManager(){
-  const UPDATE_BUILD = '3.4.13-web.7';
+  const UPDATE_BUILD = '3.4.13-web.12';
   const MIN_CHECK_INTERVAL_MS = 60 * 1000;
   const PERIODIC_CHECK_MS = 15 * 60 * 1000;
 

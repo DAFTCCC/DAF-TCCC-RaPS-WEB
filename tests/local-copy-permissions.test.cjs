@@ -396,7 +396,7 @@ test('legacy unassigned local records remain stored and receive a count-only rec
   assert.equal(f.api.db().classes.length,1);
   assert.match(nodes.localOwnershipRecoveryNotice.innerHTML,/1 local class needs ownership verification/);
   assert.doesNotMatch(nodes.localOwnershipRecoveryNotice.innerHTML,/Private class name/);
-  assert.match(nodes.localOwnershipRecoveryNotice.innerHTML,/Export Recovery Backup/);
+  assert.match(nodes.localOwnershipRecoveryNotice.innerHTML,/Export recovery backup/);
   assert.equal(f.api.record().localCreatedByUserId,undefined);
 });
 

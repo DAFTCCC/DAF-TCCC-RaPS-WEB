@@ -139,11 +139,11 @@ function injectUi() {
           <div class="cloudAuthBrand">
             <img src="assets/app-icon.png" alt="" class="cloudAuthIcon">
             <div>
-              <div class="eyebrow">RaPS ENTERPRISE ACCESS</div>
+              <div class="eyebrow">RaPS account</div>
               <h1 id="cloudAuthTitle">Sign in to TCCC Evaluation Suite</h1>
             </div>
           </div>
-          <p class="cloudAuthIntro">Sign in with your authorized RaPS account. The first sign-in requires network access. After a successful sign-in, this device can continue the local evaluator workflow during a temporary outage.</p>
+          <p class="cloudAuthIntro">Sign in with your RaPS account. The first sign-in needs a connection. After that, this device keeps working through an outage.</p>
           <form id="cloudAuthForm" class="cloudAuthForm">
             <label>
               <span>Email or username</span>
@@ -153,7 +153,7 @@ function injectUi() {
               <span>Password</span>
               <input id="cloudAuthPassword" type="password" autocomplete="current-password" required>
             </label>
-            <button id="cloudAuthSubmit" class="action primary" type="submit">Sign In</button>
+            <button id="cloudAuthSubmit" class="action primary" type="submit">Sign in</button>
             <button id="cloudForgotPasswordBtn" class="ghost small" type="button">Forgot password?</button>
             <button id="cloudRequestAccessBtn" class="ghost small" type="button">Request access</button>
             <button id="cloudAuthAccountBtn" class="ghost small" type="button" hidden>Change my password</button>
@@ -179,7 +179,7 @@ function injectUi() {
           <div class="cloudAuthBrand">
             <img src="assets/app-icon.png" alt="" class="cloudAuthIcon">
             <div>
-              <div class="eyebrow">RaPS ACCESS REQUEST</div>
+              <div class="eyebrow">Request access</div>
               <h1 id="cloudRequestAccessTitle">Request RaPS Access</h1>
             </div>
           </div>
@@ -235,13 +235,13 @@ function injectUi() {
             <button id="cloudRequestAccessSubmit"
                     class="action primary"
                     type="submit">
-              Submit Request
+              Submit request
             </button>
 
             <button id="cloudRequestAccessBack"
                     class="ghost small"
                     type="button">
-              Back to Sign In
+              Back to sign in
             </button>
           </form>
 
@@ -266,7 +266,7 @@ function injectUi() {
           <div class="cloudAuthBrand">
             <img src="assets/app-icon.png" alt="" class="cloudAuthIcon">
             <div>
-              <div class="eyebrow">RaPS SECURE PASSWORD</div>
+              <div class="eyebrow">Set your password</div>
               <h1 id="cloudActivationTitle">Set Your RaPS Password</h1>
             </div>
           </div>
@@ -281,8 +281,8 @@ function injectUi() {
               <input id="cloudActivationConfirm" type="password" autocomplete="new-password" minlength="12" required>
             </label>
             <div class="cloudPasswordRule">Use at least 12 characters. Do not reuse a password from another system.</div>
-            <button id="cloudActivationSubmit" class="action primary" type="submit">Set Password</button>
-            <button id="cloudActivationBack" class="ghost small" type="button">Back to Sign In</button>
+            <button id="cloudActivationSubmit" class="action primary" type="submit">Set password</button>
+            <button id="cloudActivationBack" class="ghost small" type="button">Back to sign in</button>
           </form>
           <div id="cloudActivationMessage" class="cloudAuthMessage" aria-live="polite"></div>
           <div class="cloudAuthFoot">
@@ -298,7 +298,7 @@ function injectUi() {
     document.body.insertAdjacentHTML('afterbegin', `
       <div id="cloudChangePasswordGate" class="cloudAuthGate" role="dialog" aria-modal="true" aria-labelledby="cloudChangePasswordTitle" aria-hidden="true">
         <div class="cloudAuthCard">
-          <div class="eyebrow">RaPS ACCOUNT</div>
+          <div class="eyebrow">RaPS account</div>
           <h1 id="cloudChangePasswordTitle">Change Your Password</h1>
           <p class="cloudAuthIntro">Change the password for <b id="cloudChangePasswordEmail"></b>. Network access is required.</p>
           <form id="cloudChangePasswordForm" class="cloudAuthForm">
@@ -308,10 +308,10 @@ function injectUi() {
             <div class="cloudPasswordRule">Use at least 12 characters and a different password from your current password.</div>
             <div id="cloudChangePasswordVerification" hidden>
               <p>Your server requires an email verification code. Send a code, then enter it below and try again.</p>
-              <button id="cloudChangePasswordCodeBtn" class="ghost" type="button">Send Verification Code</button>
+              <button id="cloudChangePasswordCodeBtn" class="ghost" type="button">Send verification code</button>
               <label><span>Email verification code</span><input id="cloudChangePasswordNonce" type="text" autocomplete="one-time-code" inputmode="numeric"></label>
             </div>
-            <button id="cloudChangePasswordSubmit" class="action primary" type="submit">Change Password</button>
+            <button id="cloudChangePasswordSubmit" class="action primary" type="submit">Change password</button>
             <button id="cloudChangePasswordCancel" class="ghost" type="button">Cancel</button>
           </form>
           <div id="cloudChangePasswordMessage" class="cloudAuthMessage" aria-live="polite"></div>
@@ -321,14 +321,15 @@ function injectUi() {
   }
 
   if (!byId('cloudIdentityBar')) {
-    const versionLine = document.querySelector('.hero .versionLine');
-    if (versionLine) {
-      versionLine.insertAdjacentHTML('afterend', `
+    // The signed-in account bar sits directly under the app header.
+    const appHeader = document.querySelector('.appHeader');
+    if (appHeader) {
+      appHeader.insertAdjacentHTML('afterend', `
         <div id="cloudIdentityBar" class="cloudIdentityBar" aria-live="polite">
           <span id="cloudIdentityDot" class="cloudIdentityDot"></span>
           <span id="cloudIdentityText">Cloud identity checking…</span>
-          <button id="cloudChangePasswordBtn" class="ghost cloudAccountBtn" type="button" disabled>Change Password</button>
-          <button id="cloudLogoutBtn" class="ghost cloudLogoutBtn" type="button">Sign Out</button>
+          <button id="cloudChangePasswordBtn" class="ghost cloudAccountBtn" type="button" disabled>Change password</button>
+          <button id="cloudLogoutBtn" class="ghost cloudLogoutBtn" type="button">Sign out</button>
         </div>
       `);
     }
@@ -749,7 +750,7 @@ async function establishIdentity(user) {
     if (!loaded.primaryMembership) {
       clearRuntimeIdentity();
       setStatus('denied', `${loaded.profile?.display_name || loaded.user?.email || 'User'} · No active RaPS role`);
-      setGate(true, 'Your Supabase account is valid, but no active RaPS role/scope is assigned. Contact an Enterprise Administrator.', 'error');
+      setGate(true, 'Your account is valid, but no RaPS role is assigned yet. Contact an Enterprise Administrator.', 'error');
       return false;
     }
 

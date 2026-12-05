@@ -104,7 +104,7 @@ function inject() {
         <span>My Base Operations</span>
         <span id="pmBaseScope">Program Manager</span>
       </div>
-      <p class="helper">Cloud-scoped operational view for your assigned installation. Data is filtered by your Supabase role and Row Level Security; this dashboard does not expand your access.</p>
+      <p class="helper">Your assigned installation. The server limits data to what your role can see; this view never widens it.</p>
       <p class="helper">Removing a local copy keeps the server record in these reports. Shared Enterprise Trash and verified NUC CSV archives are excluded. Pending or failed CSV archives remain counted; closed classes remain as training history.</p>
       <div class="pmBaseToolbar">
         <label>
@@ -116,37 +116,37 @@ function inject() {
             <option value="0">All available</option>
           </select>
         </label>
-        <button id="pmBaseRefresh" class="action primary" type="button">Refresh Cloud Data</button>
+        <button id="pmBaseRefresh" class="action primary" type="button">Refresh cloud data</button>
         <span id="pmBaseStatus" class="pmBaseStatus">Waiting for Program Manager identity…</span>
       </div>
 
       <div id="pmBaseKpis" class="analyticsKpis"></div>
 
       <details class="analyticsDetails" open>
-        <summary>Class Operations</summary>
+        <summary>Class operations</summary>
         <div id="pmBaseClassTable"></div>
       </details>
 
       <details class="analyticsDetails" open>
-        <summary>Evaluator Workload</summary>
+        <summary>Evaluator workload</summary>
         <div id="pmBaseEvaluatorTable"></div>
       </details>
 
       <details class="analyticsDetails">
-        <summary>Incomplete Evaluations</summary>
+        <summary>Incomplete evaluations</summary>
         <div id="pmBaseIncompleteTable"></div>
       </details>
 
       <details class="analyticsDetails" open>
-        <summary>Observed Failure Patterns</summary>
+        <summary>Observed failure patterns</summary>
         <div class="analyticsSplit">
-          <div><h3>Failure Modes</h3><div id="pmBaseFailureModes"></div></div>
-          <div><h3>Primary Contributors</h3><div id="pmBaseContributors"></div></div>
+          <div><h3>Failure modes</h3><div id="pmBaseFailureModes"></div></div>
+          <div><h3>Primary contributors</h3><div id="pmBaseContributors"></div></div>
         </div>
       </details>
 
       <details class="analyticsDetails" open>
-        <summary>Missed Trends</summary>
+        <summary>Missed trends</summary>
         <div id="pmBaseTrends"></div>
       </details>
 
